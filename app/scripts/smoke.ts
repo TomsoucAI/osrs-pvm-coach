@@ -4,18 +4,25 @@
  * Run with: npm run build && npm run smoke
  */
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+
+// A home folder of its own, so the server reads this Player profile and never the real one (~/.osrs-pvm-coach/profile.json).
+const home = mkdtempSync(join(tmpdir(), 'pvm-coach-home-'));
+mkdirSync(join(home, '.osrs-pvm-coach'));
+writeFileSync(join(home, '.osrs-pvm-coach', 'profile.json'), JSON.stringify({
+  goals: [{ kind: 'item', boss: 'Maggot King', item: 'Maggot cannon', oneIn: 400, done: false }], kc: { 'Maggot King': 123 },
+}));
 
 async function connect(stateFile: string) {
   const c = new Client({ name: 'smoke-test', version: '1.0.0' });
   await c.connect(new StdioClientTransport({
     command: 'node',
     args: ['dist/index.js'],
-    env: { ...getDefaultEnvironment(), DPS_BRIDGE_FILE: resolve(stateFile) },
+    env: { ...getDefaultEnvironment(), DPS_BRIDGE_FILE: resolve(stateFile), HOME: home, USERPROFILE: home },
   }));
   return c;
 }
@@ -24,14 +31,46 @@ const client = await connect('../examples/state.sample.json');
 
 const { tools } = await client.listTools();
 assert.deepEqual(tools.map((t) => t.name).sort(),
-  ['osrs_best_owned_setup', 'osrs_calculate_dps', 'osrs_compare_setups', 'osrs_get_loadout', 'osrs_search_monsters']);
+  ['osrs_best_owned_setup', 'osrs_calculate_dps', 'osrs_compare_setups', 'osrs_get_briefing', 'osrs_get_loadout', 'osrs_search_monsters']);
 for (const t of tools) assert.equal(t.annotations?.readOnlyHint, true, `${t.name} should be read-only`);
+
+// Ticket #81: the Coach's rules reach the client as the server's instructions
+const instructions = client.getInstructions() ?? '';
+assert.match(instructions, /"Ask me after the kill\."/, 'the refusal rule');
+assert.match(instructions, /cite them/, 'the citation rule');
+assert.match(instructions, /"unverified, not in my Boss notes"/, 'the unverified rule');
 
 const call = async (name: string, args: Record<string, unknown>, on: Client = client) => {
   const r = await on.callTool({ name, arguments: args });
   assert.ok(!r.isError, `${name} failed: ${JSON.stringify(r.content)}`);
   return r;
 };
+
+// Ticket #81: the Briefing tool for Maggot King holds the rules, the draft status, a source and a page link per Mechanic
+const briefingText = async (boss: string) => ((await call('osrs_get_briefing', { boss })).content[0] as { text: string }).text;
+const mk = await briefingText('Maggot King');
+assert.ok(mk.startsWith(instructions), 'the rules come first, word for word');
+const mkNotes = JSON.parse(readFileSync('../boss-notes/maggot-king.json', 'utf8')) as {
+  checkedOn: string; mechanics: { id: string; name: string; sources: { ref: string }[] }[];
+};
+assert.match(mk, new RegExp(`Draft, checked on ${mkNotes.checkedOn}`));
+for (const m of mkNotes.mechanics) {
+  const section = mk.split('\n### ').find((s) => s.startsWith(`${m.name} `));
+  assert.ok(section, `a section for the Mechanic ${m.name}`);
+  assert.ok(section.includes(`http://127.0.0.1:4780/?tab=briefing&boss=Maggot+King#${m.id}`), `the page link of ${m.name}`);
+  for (const { ref } of m.sources) assert.ok(section.includes(`[${ref}`), `${m.name} cites ${ref}`);
+}
+assert.match(mk, /https:\/\/oldschool\.runescape\.wiki\/w\/Maggot_King\/Strategies/, 'the sources are listed with their URL');
+// The Player profile: kc and Goals (with the dry math), read by the profile reader
+assert.match(mk, /"Maggot King": 123/);
+assert.match(mk, /Maggot cannon/);
+assert.match(mk, /"accountType"/);
+
+// Ticket #81: a boss with no Boss notes says so, still under the rules
+const vork = await briefingText('Vorkath');
+assert.ok(vork.startsWith(instructions));
+assert.match(vork, /No Boss notes for Vorkath: the notes are missing\./);
+assert.match(vork, /"unverified, not in my Boss notes"/);
 
 const loadout = await call('osrs_get_loadout', { response_format: 'json' });
 const l = loadout.structuredContent as { player: string; loadout: { prayers: string[] } };

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * osrs-dps-mcp-server: live OSRS DPS from RuneLite, computed by the OSRS Wiki DPS calculator engine.
- * Local stdio server. Reads only: the DPS Bridge plugin file (or WikiSync on localhost). Never acts in the game.
+ * Local stdio server. Reads only: the DPS Bridge plugin file (or WikiSync on localhost), the Boss notes and the
+ * Player profile. Never acts in the game.
  */
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
@@ -14,7 +15,11 @@ import {
 import { bridgeFile, getSnapshot, Snapshot } from './snapshot';
 import { planBankMode, type AssumedBoosts, type Setup } from './core/bankMode';
 import { readState } from './core/liveState';
+import { readBriefing, type BossNotes } from './core/briefing';
+import { COACH_RULES } from './core/coachRules';
+import { PROFILE_FILE, readProfile, viewProfile } from './core/playerProfile';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Monster } from '@/types/Monster';
 
 const CHARACTER_LIMIT = 25_000;
@@ -151,10 +156,86 @@ function mdTier(label: string, s: Setup | null) {
 
 const mdAge = (ms: number) => (ms < 3_600_000 ? `${Math.max(0, Math.round(ms / 60_000))} min` : `${Math.round(ms / 3_600_000)} h`);
 
+// dist/index.js → the repo's top-level boss-notes/ folder (the same folder as the UI server's).
+const BOSS_NOTES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'boss-notes');
+/** The page of `npm run ui` on its default port (src/ui.ts). */
+const PAGE = 'http://127.0.0.1:4780/';
+
+const pageLink = (boss: string, id?: string) => `${PAGE}?${new URLSearchParams({ tab: 'briefing', boss })}${id ? `#${id}` : ''}`;
+
+/** A fact's sources, by their key in the notes' source list: "[wiki-strategy]", or "[a: says x] [b: says y]" when they disagree. */
+const cite = (sources: { ref: string; says?: string }[]) => sources.map((s) => `[${s.ref}${s.says ? `: says ${s.says}` : ''}]`).join(' ');
+
+function mdBriefing(n: BossNotes): string {
+  const link = (id: string) => pageLink(n.boss, id);
+  const mechanic = (m: BossNotes['mechanics'][number]) => [
+    `### ${m.name} (${m.style}${m.prayer ? `, prayer: ${m.prayer}` : ''}, boss HP ${m.from}% → ${m.to}%)`,
+    `Page: ${link(m.id)}`,
+    `- Tell: ${m.tell}`,
+    `- Do: ${m.do}`,
+    `- Miss: ${m.miss}${m.missDamage ? ` (${m.missDamage} damage)` : ''}`,
+    `- Why: ${m.why}`,
+    `- Sources: ${cite(m.sources)}`,
+  ].join('\n');
+  const inventories = Object.entries(n.inventory).flatMap(([style, inv]) => (inv
+    ? [`- ${style}: ${inv.note} Items: ${inv.items.map((i) => i.item).join(', ')}. ${cite(inv.sources)}`] : []));
+  return [
+    `# Briefing: ${n.boss}`,
+    n.status === 'draft'
+      ? `Boss notes: Draft, checked on ${n.checkedOn}. Not reviewed yet: say so when you use them.`
+      : `Boss notes: Reviewed, checked on ${n.checkedOn}.`,
+    `Page: ${pageLink(n.boss)}`,
+    `Credit: ${n.credit}`,
+    '',
+    '## Sources',
+    ...Object.entries(n.sources).map(([ref, s]) => `- [${ref}] ${s.name}, ${s.date}: ${s.url}`),
+    '',
+    '## Cheat sheet: the Mechanics that kill you, the worst first',
+    ...n.killers.map((id, i) => `${i + 1}. ${n.mechanics.find((m) => m.id === id)!.name}: ${link(id)}`),
+    '',
+    '## Phases',
+    ...n.phases.map((p) => `- **${p.name}** (boss HP ${p.from}% → ${p.to}%): ${p.summary} Top mistake: ${p.topMistake} ${cite(p.sources)}`),
+    '',
+    '## Mechanics',
+    ...n.mechanics.map(mechanic),
+    '',
+    '## Attack styles',
+    `Attacks: ${n.styles.attacks.join(', ')}. Weakness: ${n.styles.weakness}. ${n.styles.detail} ${cite(n.styles.sources)}`,
+    '',
+    '## Methods, ranked',
+    ...[...n.methods].sort((a, b) => a.rank - b.rank).map((m) => `${m.rank}. **${m.name}**: ${m.summary} ${cite(m.sources)}`),
+    '',
+    '## Gear principles',
+    ...n.gearPrinciples.map((g) => `- ${g.principle} Why: ${g.why} ${cite(g.sources)}`),
+    '',
+    '## What to bring',
+    ...inventories,
+    '',
+    '## Common mistakes',
+    ...n.mistakes.map((m) => `- ${m.mistake} Fix: ${m.fix} ${cite(m.sources)}`),
+    '',
+    '## Combat achievements',
+    ...n.combatAchievements.map((c) => `- ${c.name} (${c.tier}): ${c.task} Tip: ${c.tip} ${cite(c.sources)}`),
+    '',
+    '## Drops',
+    ...n.drops.map((d) => `- ${d.item}: 1/${d.oneIn}${d.note ? ` (${d.note})` : ''} ${cite(d.sources)}`),
+  ].join('\n');
+}
+
+/** The Player profile as the profile reader gives it (account type, Goals with the dry math, kc), or why it is not readable. */
+async function mdProfile(): Promise<string> {
+  try {
+    return ['## Player profile', '```json', JSON.stringify(viewProfile(await readProfile(PROFILE_FILE)), null, 2), '```'].join('\n');
+  } catch (e) {
+    return `## Player profile\nNot readable: ${(e as Error).message}`;
+  }
+}
+
 // ---------- server ----------
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: 'osrs-dps-mcp-server', version: '0.2.0' });
+  // The Coach's rules: a hint that a client may ignore, so osrs_get_briefing returns them at the top of its result too.
+  const server = new McpServer({ name: 'osrs-dps-mcp-server', version: '0.2.0' }, { instructions: COACH_RULES });
 
   server.registerTool('osrs_get_loadout', {
     title: 'Get live OSRS loadout',
@@ -376,6 +457,23 @@ Example: "vorkath" -> Vorkath (Dragon Slayer II), Vorkath (Post-quest).`,
     return response_format === ResponseFormat.JSON
       ? { content: [{ type: 'text' as const, text: r.text }], structuredContent: r.page }
       : { content: [{ type: 'text' as const, text: r.text }] };
+  });
+
+  server.registerTool('osrs_get_briefing', {
+    title: 'OSRS boss Briefing',
+    description: `Get the Briefing for one boss, for planning before or after a Trip: the Coach's rules, the Boss notes (Phases, Mechanics, ranked methods, gear principles, what to bring, mistakes, combat achievements, drops) with a source per fact, the draft status, a page link per Mechanic, and the Player profile (account type, Goals, kc). For a boss with no Boss notes it says that the notes are missing.
+
+Call it before you answer any question about a boss. Example: "Brief me on Maggot King" -> {boss: "Maggot King"}`,
+    inputSchema: z.strictObject({
+      boss: z.string().min(2).max(100).describe('The boss name, e.g. "Maggot King"'),
+    }),
+    annotations: READ_ONLY,
+  }, async ({ boss }) => {
+    // Legality condition (spec #72): the Boss notes and the Player profile only, never the state file or a live combat field.
+    const notes = await readBriefing(BOSS_NOTES_DIR, boss);
+    const body = notes ? mdBriefing(notes)
+      : `# Briefing: ${boss}\nNo Boss notes for ${boss}: the notes are missing. Say so, then answer from recall and label each fact "unverified, not in my Boss notes".`;
+    return { content: [{ type: 'text' as const, text: [COACH_RULES, '---', body, await mdProfile()].join('\n\n') }] };
   });
 
   return server;
