@@ -24496,18 +24496,31 @@ var Goal = external_exports.discriminatedUnion("kind", [
     done: external_exports.boolean()
   })
 ]);
-var PlayerProfileSchema = external_exports.strictObject({
+var kcByBoss = external_exports.record(name, external_exports.number().int().min(0).max(1e6));
+var profileFields = {
   goals: external_exports.array(Goal).max(200),
   /** The kc that the player typed, by boss name. */
-  kc: external_exports.record(name, external_exports.number().int().min(0).max(1e6))
-}).superRefine((profile, ctx) => {
+  kc: kcByBoss
+};
+var goalsOnce = (profile, ctx) => {
   const seen = /* @__PURE__ */ new Set();
   profile.goals.forEach((goal, i) => {
     const key = JSON.stringify([goal.kind, goal.boss, goal.kind === "item" ? goal.item : goal.name]);
     if (seen.has(key)) ctx.addIssue({ code: "custom", message: "this Goal is listed twice", path: ["goals", i] });
     seen.add(key);
   });
-});
+};
+var PlayerProfileSchema = external_exports.strictObject(profileFields).superRefine(goalsOnce);
+var ProfileFileSchema = external_exports.strictObject({
+  ...profileFields,
+  hiscores: external_exports.strictObject({
+    name,
+    accountType: external_exports.enum(["unknown", "main", "ironman", "hardcore ironman", "ultimate ironman"]),
+    // A Hiscores score can pass the typed kc's limit, so it gets none.
+    kc: external_exports.record(name, external_exports.number().int().min(0)),
+    readAt: external_exports.number().int().min(0)
+  }).optional()
+}).superRefine(goalsOnce);
 var EMPTY = { goals: [], kc: {} };
 function dryMath(oneIn, kc) {
   return { expectedKills: oneIn, chance: 1 - (1 - 1 / oneIn) ** kc };
@@ -24524,10 +24537,10 @@ async function readProfile(file2) {
     if (e.code === "ENOENT") return EMPTY;
     throw e;
   }
-  const checked = checkProfile(JSON.parse(raw));
-  if (!checked.ok) throw new Error(`Player profile ${file2} is malformed:
-${checked.message}`);
-  return checked.profile;
+  const parsed = ProfileFileSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error(`Player profile ${file2} is malformed:
+${external_exports.prettifyError(parsed.error)}`);
+  return parsed.data;
 }
 async function writeProfile(file2, profile) {
   await mkdir(dirname(file2), { recursive: true });
@@ -24541,13 +24554,15 @@ async function writeProfile(file2, profile) {
     throw e;
   }
 }
-function viewProfile(profile) {
+function viewProfile(profile, now) {
+  const { hiscores } = profile;
   return {
-    accountType: "unknown",
+    accountType: hiscores?.accountType ?? "unknown",
     kc: profile.kc,
+    hiscores: hiscores ? { kc: hiscores.kc, ageMs: Math.max(0, now - hiscores.readAt) } : null,
     goals: profile.goals.map((goal) => {
       if (goal.kind !== "item") return goal;
-      const kc = profile.kc[goal.boss] ?? null;
+      const kc = hiscores?.kc[goal.boss] ?? profile.kc[goal.boss] ?? null;
       const { expectedKills, chance } = dryMath(goal.oneIn, kc ?? 0);
       return { ...goal, dry: { kc, expectedKills, chance: kc === null ? null : chance } };
     })
@@ -329184,6 +329199,52 @@ async function inventoryImage(notesDir, itemId) {
   return hit ? `${hit.item}.png` : null;
 }
 
+// src/core/hiscores.ts
+var HISCORES = "https://secure.runescape.com/m=";
+var USER_AGENT = "osrs-pvm-coach (Hiscores read)";
+var FETCH_TIMEOUT_MS = 5e3;
+var READ_INTERVAL_MS = 5 * 6e4;
+var LiteSchema = external_exports.object({
+  skills: external_exports.array(external_exports.object({ name: external_exports.string(), xp: external_exports.number() })),
+  activities: external_exports.array(external_exports.object({ name: external_exports.string(), score: external_exports.number().int() }))
+});
+function createHiscoresReader(fetchHiscores, now) {
+  async function table(name2, which) {
+    const url2 = `${HISCORES}${which}/index_lite.json?player=${encodeURIComponent(name2)}`;
+    const reply = await fetchHiscores(url2, {
+      headers: { "User-Agent": USER_AGENT },
+      redirect: "error",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    });
+    if (reply.status === 404) return null;
+    if (!reply.ok) throw new Error(`Hiscores answered ${reply.status}`);
+    const lite = LiteSchema.parse(await reply.json());
+    const kc = Object.fromEntries(lite.activities.filter((a) => a.score >= 0).map((a) => [a.name, a.score]));
+    return { xp: lite.skills.find((s) => s.name === "Overall")?.xp ?? -1, kc };
+  }
+  async function ask(name2) {
+    const main = await table(name2, "hiscore_oldschool");
+    if (!main) return null;
+    const answer = (accountType) => ({ name: name2, accountType, kc: main.kc, readAt: now() });
+    const ironman = await table(name2, "hiscore_oldschool_ironman");
+    if (!ironman || ironman.xp !== main.xp) return answer("main");
+    const hardcore = await table(name2, "hiscore_oldschool_hardcore_ironman");
+    if (hardcore) return answer(hardcore.xp === ironman.xp ? "hardcore ironman" : "ironman");
+    const ultimate = await table(name2, "hiscore_oldschool_ultimate");
+    return answer(ultimate?.xp === ironman.xp ? "ultimate ironman" : "ironman");
+  }
+  let last = null;
+  return {
+    read(name2) {
+      const at = now();
+      if (last && last.name === name2 && at - last.at < READ_INTERVAL_MS) return last.answer;
+      const answer = ask(name2).catch(() => null);
+      last = { name: name2, at, answer };
+      return answer;
+    }
+  };
+}
+
 // src/core/liveState.ts
 import { readFile as readFile3 } from "node:fs/promises";
 var itemStack = object({ id: number2().int(), quantity: number2().int() });
@@ -329272,8 +329333,8 @@ ${prettifyError(parsed.error)}`);
 import { mkdir as mkdir2, readFile as readFile4, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join4 } from "node:path";
 var WIKI_IMAGES = "https://oldschool.runescape.wiki/images/";
-var USER_AGENT = "osrs-pvm-coach (local item icon cache)";
-var FETCH_TIMEOUT_MS = 5e3;
+var USER_AGENT2 = "osrs-pvm-coach (local item icon cache)";
+var FETCH_TIMEOUT_MS2 = 5e3;
 var MAX_ICON_BYTES = 64 * 1024;
 var PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 async function readCapped(reply) {
@@ -329294,9 +329355,9 @@ function createIconCache(dir, fetchIcon, otherImage = async () => null) {
     const url2 = WIKI_IMAGES + encodeURIComponent(image.replaceAll(" ", "_"));
     try {
       const reply = await fetchIcon(url2, {
-        headers: { "User-Agent": USER_AGENT },
+        headers: { "User-Agent": USER_AGENT2 },
         redirect: "error",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS2)
       });
       if (reply.status >= 500) return "retry";
       if (!reply.ok || !reply.headers.get("content-type")?.startsWith("image/png")) return "no-icon";
@@ -329465,6 +329526,8 @@ async function startUiServer(options) {
   const streams = /* @__PURE__ */ new Set();
   const pageFiles = await listPage(options.pageDir);
   const icons = createIconCache(options.iconCacheDir, options.fetchIcon ?? fetch, (id) => inventoryImage(options.bossNotesDir, id));
+  const now = options.now ?? Date.now;
+  const hiscores = options.hiscores ? createHiscoresReader(options.fetchHiscores ?? fetch, now) : null;
   let ownOrigins = /* @__PURE__ */ new Set();
   const isOwnPage = (req) => {
     const own2 = `http://${req.headers.host}`;
@@ -329478,6 +329541,15 @@ async function startUiServer(options) {
       console.error(e);
       throw new HttpError(503, "No readable state. Log in with the DPS Bridge plugin on.");
     }
+  };
+  const withHiscores = async (profile) => {
+    if (!hiscores) return profile;
+    const name2 = await readState(options.stateFile, options.bankFile).then((s) => s.playerName, () => void 0);
+    const answer = name2 ? await hiscores.read(name2) : null;
+    if (!answer || answer.readAt === profile.hiscores?.readAt) return profile;
+    const next = { ...profile, hiscores: answer };
+    await writeProfile(options.profileFile, next).catch((e) => console.error(e));
+    return next;
   };
   const sendJson = (res, status, body) => {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -329528,7 +329600,7 @@ async function startUiServer(options) {
           console.error(e);
           throw new HttpError(500, "The Player profile file is not readable.");
         }
-        return sendJson(res, 200, viewProfile(profile));
+        return sendJson(res, 200, viewProfile(await withHiscores(profile), now()));
       }
       case "/api/monsters": {
         const q = query.get("q") ?? "";
@@ -329573,8 +329645,10 @@ async function startUiServer(options) {
     const checked = checkProfile(body);
     if (!checked.ok) throw new HttpError(400, `The body is not a Player profile:
 ${checked.message}`);
-    await writeProfile(options.profileFile, checked.profile);
-    return sendJson(res, 200, viewProfile(checked.profile));
+    const cache = (await readProfile(options.profileFile).catch(() => null))?.hiscores;
+    const next = cache ? { ...checked.profile, hiscores: cache } : checked.profile;
+    await writeProfile(options.profileFile, next);
+    return sendJson(res, 200, viewProfile(next, now()));
   }
   const server = createServer(SERVER_LIMITS, (req, res) => {
     for (const [name2, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name2, value);
@@ -329646,7 +329720,9 @@ ${checked.message}`);
 
 // src/ui.ts
 var DEFAULT_PORT = "4780";
-var { values } = parseArgs({ options: { fixture: { type: "string" }, port: { type: "string", default: DEFAULT_PORT } } });
+var { values } = parseArgs({
+  options: { fixture: { type: "string" }, port: { type: "string", default: DEFAULT_PORT }, "no-hiscores": { type: "boolean", default: false } }
+});
 var port = Number(values.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error(`--port takes a number from 1 to 65535, got "${values.port}".`);
@@ -329663,7 +329739,8 @@ try {
     // dist/ui.js → the repo's top-level boss-notes/ folder.
     bossNotesDir: join6(dirname3(fileURLToPath(import.meta.url)), "..", "..", "boss-notes"),
     // A fixture run is a sandbox: its Goals stay in the fixture folder (git ignores profile.json), never in the real profile.
-    profileFile: values.fixture ? resolve(values.fixture, "profile.json") : PROFILE_FILE
+    profileFile: values.fixture ? resolve(values.fixture, "profile.json") : PROFILE_FILE,
+    hiscores: !values["no-hiscores"]
   });
   console.log(`Bank mode: http://127.0.0.1:${server.port}/  (${values.fixture ? "fixture" : "live"}: ${dirname3(stateFile)})`);
   console.log("Stop with Ctrl+C.");

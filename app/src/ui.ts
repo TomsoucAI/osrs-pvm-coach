@@ -3,6 +3,7 @@
 //   node dist/ui.js                      live: reads the DPS Bridge plugin's files
 //   node dist/ui.js --fixture <dir>      reads <dir>/state.json and <dir>/bank.json; Goals go to <dir>/profile.json
 //   node dist/ui.js --port <n>           default 4780
+//   node dist/ui.js --no-hiscores        never reads kc and account type from Jagex's Hiscores; the typed kc is used
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,9 @@ import { startUiServer } from './ui/server';
 
 const DEFAULT_PORT = '4780';
 
-const { values } = parseArgs({ options: { fixture: { type: 'string' }, port: { type: 'string', default: DEFAULT_PORT } } });
+const { values } = parseArgs({
+  options: { fixture: { type: 'string' }, port: { type: 'string', default: DEFAULT_PORT }, 'no-hiscores': { type: 'boolean', default: false } },
+});
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error(`--port takes a number from 1 to 65535, got "${values.port}".`);
@@ -32,6 +35,7 @@ try {
     bossNotesDir: join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'boss-notes'),
     // A fixture run is a sandbox: its Goals stay in the fixture folder (git ignores profile.json), never in the real profile.
     profileFile: values.fixture ? resolve(values.fixture, 'profile.json') : PROFILE_FILE,
+    hiscores: !values['no-hiscores'],
   });
   console.log(`Bank mode: http://127.0.0.1:${server.port}/  (${values.fixture ? 'fixture' : 'live'}: ${dirname(stateFile)})`);
   console.log('Stop with Ctrl+C.');
