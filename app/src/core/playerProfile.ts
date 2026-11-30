@@ -118,7 +118,7 @@ export async function writeProfile(file: string, profile: ProfileFile): Promise<
 }
 
 /** The profile with the dry math done for each item Goal: from the Hiscores kc of its boss, else the typed kc. */
-export function viewProfile(profile: ProfileFile, now: number): ProfileView {
+export function viewProfile(profile: ProfileFile, now: number = Date.now()): ProfileView {
   const { hiscores } = profile;
   return {
     accountType: hiscores?.accountType ?? 'unknown',

@@ -24554,7 +24554,7 @@ async function writeProfile(file2, profile) {
     throw e;
   }
 }
-function viewProfile(profile, now) {
+function viewProfile(profile, now = Date.now()) {
   const { hiscores } = profile;
   return {
     accountType: hiscores?.accountType ?? "unknown",

@@ -344665,25 +344665,34 @@ var Goal = external_exports.discriminatedUnion("kind", [
     done: external_exports.boolean()
   })
 ]);
-var PlayerProfileSchema = external_exports.strictObject({
+var kcByBoss = external_exports.record(name, external_exports.number().int().min(0).max(1e6));
+var profileFields = {
   goals: external_exports.array(Goal).max(200),
   /** The kc that the player typed, by boss name. */
-  kc: external_exports.record(name, external_exports.number().int().min(0).max(1e6))
-}).superRefine((profile, ctx) => {
+  kc: kcByBoss
+};
+var goalsOnce = (profile, ctx) => {
   const seen = /* @__PURE__ */ new Set();
   profile.goals.forEach((goal, i) => {
     const key = JSON.stringify([goal.kind, goal.boss, goal.kind === "item" ? goal.item : goal.name]);
     if (seen.has(key)) ctx.addIssue({ code: "custom", message: "this Goal is listed twice", path: ["goals", i] });
     seen.add(key);
   });
-});
+};
+var PlayerProfileSchema = external_exports.strictObject(profileFields).superRefine(goalsOnce);
+var ProfileFileSchema = external_exports.strictObject({
+  ...profileFields,
+  hiscores: external_exports.strictObject({
+    name,
+    accountType: external_exports.enum(["unknown", "main", "ironman", "hardcore ironman", "ultimate ironman"]),
+    // A Hiscores score can pass the typed kc's limit, so it gets none.
+    kc: external_exports.record(name, external_exports.number().int().min(0)),
+    readAt: external_exports.number().int().min(0)
+  }).optional()
+}).superRefine(goalsOnce);
 var EMPTY = { goals: [], kc: {} };
 function dryMath(oneIn, kc) {
   return { expectedKills: oneIn, chance: 1 - (1 - 1 / oneIn) ** kc };
-}
-function checkProfile(body) {
-  const parsed = PlayerProfileSchema.safeParse(body);
-  return parsed.success ? { ok: true, profile: parsed.data } : { ok: false, message: external_exports.prettifyError(parsed.error) };
 }
 async function readProfile(file2) {
   let raw;
@@ -344693,18 +344702,20 @@ async function readProfile(file2) {
     if (e.code === "ENOENT") return EMPTY;
     throw e;
   }
-  const checked = checkProfile(JSON.parse(raw));
-  if (!checked.ok) throw new Error(`Player profile ${file2} is malformed:
-${checked.message}`);
-  return checked.profile;
+  const parsed = ProfileFileSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error(`Player profile ${file2} is malformed:
+${external_exports.prettifyError(parsed.error)}`);
+  return parsed.data;
 }
-function viewProfile(profile) {
+function viewProfile(profile, now = Date.now()) {
+  const { hiscores } = profile;
   return {
-    accountType: "unknown",
+    accountType: hiscores?.accountType ?? "unknown",
     kc: profile.kc,
+    hiscores: hiscores ? { kc: hiscores.kc, ageMs: Math.max(0, now - hiscores.readAt) } : null,
     goals: profile.goals.map((goal) => {
       if (goal.kind !== "item") return goal;
-      const kc = profile.kc[goal.boss] ?? null;
+      const kc = hiscores?.kc[goal.boss] ?? profile.kc[goal.boss] ?? null;
       const { expectedKills, chance } = dryMath(goal.oneIn, kc ?? 0);
       return { ...goal, dry: { kc, expectedKills, chance: kc === null ? null : chance } };
     })
