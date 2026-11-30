@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * osrs-dps-mcp-server: live OSRS DPS from RuneLite, computed by the OSRS Wiki DPS calculator engine.
- * Local stdio server. Reads only: the DPS Bridge plugin file (or WikiSync on localhost). Never acts in the game.
+ * Local stdio server. Reads only: the DPS Bridge plugin file (or WikiSync on localhost), the Boss notes and the
+ * Player profile. Never acts in the game.
  */
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
@@ -14,6 +15,10 @@ import {
 import { bridgeFile, getSnapshot, Snapshot } from './snapshot';
 import { planBankMode, type AssumedBoosts, type Setup } from './core/bankMode';
 import { readState } from './core/liveState';
+import { readBriefing } from './core/briefing';
+import { mdBriefing, mdProfile } from './core/briefingMarkdown';
+import { COACH_RULES } from './core/coachRules';
+import { bossNotesDir } from './defaults';
 import { dirname, join } from 'node:path';
 import type { Monster } from '@/types/Monster';
 
@@ -151,10 +156,14 @@ function mdTier(label: string, s: Setup | null) {
 
 const mdAge = (ms: number) => (ms < 3_600_000 ? `${Math.max(0, Math.round(ms / 60_000))} min` : `${Math.round(ms / 3_600_000)} h`);
 
+// The same folder as the UI server's.
+const BOSS_NOTES_DIR = bossNotesDir(import.meta.url);
+
 // ---------- server ----------
 
 function createServer(): McpServer {
-  const server = new McpServer({ name: 'osrs-dps-mcp-server', version: '0.2.0' });
+  // The Coach's rules: a hint that a client may ignore, so osrs_get_briefing returns them at the top of its result too.
+  const server = new McpServer({ name: 'osrs-dps-mcp-server', version: '0.2.0' }, { instructions: COACH_RULES });
 
   server.registerTool('osrs_get_loadout', {
     title: 'Get live OSRS loadout',
@@ -376,6 +385,23 @@ Example: "vorkath" -> Vorkath (Dragon Slayer II), Vorkath (Post-quest).`,
     return response_format === ResponseFormat.JSON
       ? { content: [{ type: 'text' as const, text: r.text }], structuredContent: r.page }
       : { content: [{ type: 'text' as const, text: r.text }] };
+  });
+
+  server.registerTool('osrs_get_briefing', {
+    title: 'OSRS boss Briefing',
+    description: `Get the Briefing for one boss, for planning before or after a Trip: the Coach's rules, the Boss notes (Phases, Mechanics, ranked methods, gear principles, what to bring, mistakes, combat achievements, drops) with a source per fact, the draft status, a page link per Mechanic, and the Player profile (account type, Goals, kc). For a boss with no Boss notes it says that the notes are missing.
+
+Call it before you answer any question about a boss. Example: "Brief me on Maggot King" -> {boss: "Maggot King"}`,
+    inputSchema: z.strictObject({
+      boss: z.string().min(2).max(100).describe('The boss name, e.g. "Maggot King"'),
+    }),
+    annotations: READ_ONLY,
+  }, async ({ boss }) => {
+    // Legality condition (spec #72): the Boss notes and the Player profile only, never the state file or a live combat field.
+    const notes = await readBriefing(BOSS_NOTES_DIR, boss);
+    const body = notes ? mdBriefing(notes)
+      : `# Briefing: ${boss}\nNo Boss notes for ${boss}: the notes are missing. Say so, then answer from recall and label each fact "unverified, not in my Boss notes".`;
+    return { content: [{ type: 'text' as const, text: [COACH_RULES, '---', body, await mdProfile()].join('\n\n') }] };
   });
 
   return server;

@@ -1,0 +1,8 @@
+{
+  "goals": [
+    { "kind": "item", "boss": "Maggot King", "item": "Elder venator fang", "oneIn": 340, "done": false },
+    { "kind": "combatAchievement", "boss": "Maggot King", "name": "Maggot Exterminator", "done": true }
+  ],
+  "kc": { "Maggot King": 12 },
+  "hiscores": { "name": "SampleTom", "accountType": "main", "kc": { "Maggot King": 510 }, "readAt": 1795900000000 }
+}

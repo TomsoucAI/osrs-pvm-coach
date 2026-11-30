@@ -53,6 +53,11 @@ Response Requirements:
 - Your response should go last"""
 
 
+# The agent loop's limits: the most model calls for one question, and the timeout of each call, in seconds.
+MAX_STEPS = 20
+MODEL_CALL_TIMEOUT_S = 120
+
+
 def parse_evaluation_file(file_path: Path) -> list[dict[str, Any]]:
     """Parse XML evaluation file with qa_pair elements."""
     try:
@@ -66,6 +71,7 @@ def parse_evaluation_file(file_path: Path) -> list[dict[str, Any]]:
 
             if question_elem is not None and answer_elem is not None:
                 evaluations.append({
+                    **qa_pair.attrib,
                     "question": (question_elem.text or "").strip(),
                     "answer": (answer_elem.text or "").strip(),
                 })
@@ -89,60 +95,65 @@ async def agent_loop(
     question: str,
     tools: list[dict[str, Any]],
     connection: Any,
+    system: str = EVALUATION_PROMPT,
+    max_steps: int = MAX_STEPS,
 ) -> tuple[str, dict[str, Any]]:
-    """Run the agent loop with MCP tools."""
+    """Run the agent loop with MCP tools: at most `max_steps` model calls, each with a timeout."""
     messages = [{"role": "user", "content": question}]
 
-    response = await asyncio.to_thread(
-        client.messages.create,
-        model=model,
-        max_tokens=4096,
-        system=EVALUATION_PROMPT,
-        messages=messages,
-        tools=tools,
-    )
-
-    messages.append({"role": "assistant", "content": response.content})
-
-    tool_metrics = {}
-
-    while response.stop_reason == "tool_use":
-        tool_use = next(block for block in response.content if block.type == "tool_use")
-        tool_name = tool_use.name
-        tool_input = tool_use.input
-
-        tool_start_ts = time.time()
-        try:
-            tool_result = await connection.call_tool(tool_name, tool_input)
-            tool_response = json.dumps(tool_result) if isinstance(tool_result, (dict, list)) else str(tool_result)
-        except Exception as e:
-            tool_response = f"Error executing tool {tool_name}: {str(e)}\n"
-            tool_response += traceback.format_exc()
-        tool_duration = time.time() - tool_start_ts
-
-        if tool_name not in tool_metrics:
-            tool_metrics[tool_name] = {"count": 0, "durations": []}
-        tool_metrics[tool_name]["count"] += 1
-        tool_metrics[tool_name]["durations"].append(tool_duration)
-
-        messages.append({
-            "role": "user",
-            "content": [{
-                "type": "tool_result",
-                "tool_use_id": tool_use.id,
-                "content": tool_response,
-            }]
-        })
-
+    async def call_model():
         response = await asyncio.to_thread(
             client.messages.create,
             model=model,
             max_tokens=4096,
-            system=EVALUATION_PROMPT,
+            system=system,
             messages=messages,
             tools=tools,
+            timeout=MODEL_CALL_TIMEOUT_S,
         )
         messages.append({"role": "assistant", "content": response.content})
+        return response
+
+    response = await call_model()
+    steps = 1
+
+    tool_metrics = {}
+
+    while response.stop_reason == "tool_use":
+        # Every tool_use block of the turn gets its tool_result, all in one user message (parallel tool use).
+        tool_results = []
+        for tool_use in (block for block in response.content if block.type == "tool_use"):
+            tool_name = tool_use.name
+            tool_input = tool_use.input
+
+            tool_start_ts = time.time()
+            try:
+                tool_result = await connection.call_tool(tool_name, tool_input)
+                # MCP content blocks are objects, not JSON: send their text.
+                tool_response = "\n".join(block.text for block in tool_result if getattr(block, "type", None) == "text")
+            except Exception as e:
+                tool_response = f"Error executing tool {tool_name}: {str(e)}\n"
+                tool_response += traceback.format_exc()
+            tool_duration = time.time() - tool_start_ts
+
+            if tool_name not in tool_metrics:
+                tool_metrics[tool_name] = {"count": 0, "durations": []}
+            tool_metrics[tool_name]["count"] += 1
+            tool_metrics[tool_name]["durations"].append(tool_duration)
+
+            tool_results.append({
+                "type": "tool_result",
+                "tool_use_id": tool_use.id,
+                "content": tool_response,
+            })
+
+        messages.append({"role": "user", "content": tool_results})
+
+        if steps >= max_steps:
+            # A structured error result in place of an answer: the report and the grading sheet show it.
+            return f"<response>STOPPED: the agent loop reached its step limit ({max_steps} model calls).</response>", tool_metrics
+        response = await call_model()
+        steps += 1
 
     response_text = next(
         (block.text for block in response.content if hasattr(block, "text")),

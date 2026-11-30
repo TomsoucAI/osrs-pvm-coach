@@ -8,6 +8,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { planBankMode, type BankModeRequest } from '../core/bankMode';
+import type { Table } from '../core/hiscores';
 import { readState } from '../core/liveState';
 import { startUiServer, type UiServer } from './server';
 
@@ -315,9 +316,15 @@ test('every reply carries the security headers and no CORS header', async () => 
     await send('/nope'),
     await send(PLAN, { headers: { Origin: 'https://evil.example' } }),
     await send('/api/state', { method: 'POST' }),
+    await send('/api/briefing?boss=Maggot%20King'),
   ];
   for (const reply of replies) {
-    assert.equal(reply.headers['content-security-policy'], "default-src 'self'; frame-ancestors 'none'");
+    // ADR 2 in spec #72: Wiki images and clips, YouTube's thumbnails and its no-cookie player. Nothing else.
+    assert.equal(
+      reply.headers['content-security-policy'],
+      "default-src 'self'; img-src 'self' https://oldschool.runescape.wiki https://i.ytimg.com; "
+        + "media-src https://oldschool.runescape.wiki; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
+    );
     assert.equal(reply.headers['x-content-type-options'], 'nosniff');
     assert.equal(reply.headers['referrer-policy'], 'no-referrer');
     assert.equal(reply.headers['access-control-allow-origin'], undefined);
@@ -649,7 +656,7 @@ test('with no profile file yet, the profile endpoint returns no Goals and no kc'
     const reply = await send(PROFILE, { on });
 
     assert.equal(reply.status, 200, reply.body);
-    assert.deepEqual(JSON.parse(reply.body), { accountType: 'unknown', kc: {}, goals: [] });
+    assert.deepEqual(JSON.parse(reply.body), { accountType: 'unknown', kc: {}, hiscores: null, goals: [] });
   } finally {
     await on.close();
   }
@@ -810,6 +817,262 @@ test('the profile accepts GET, HEAD and PUT only; every other route still refuse
         assert.equal(reply.headers.allow, 'GET, HEAD', `${method} ${path}`);
       }
     }
+  } finally {
+    await on.close();
+  }
+});
+
+// The Hiscores read (ticket #80, ADR 1 in spec #72): kc and account type from Jagex's public Hiscores.
+/** One table's entry for the player: the overall xp and the activity scores (-1 = no entry, as Jagex answers). */
+interface Entry { xp: number; scores: Record<string, number> }
+
+/** A fake Hiscores: answers each table from `tables` (no entry = 404), records each call, and fails like a lost network while `net.offline`. */
+function fakeHiscores(tables: Partial<Record<Table, Entry>>, net: { offline?: boolean } = {}) {
+  const calls: WikiCall[] = [];
+  const fetchHiscores = (async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(input), headers: Object.fromEntries(new Headers(init?.headers).entries()) });
+    if (net.offline) throw new TypeError('fetch failed');
+    const url = new URL(String(input));
+    const table = /^\/m=([a-z_]+)\/index_lite\.json$/.exec(url.pathname)?.[1];
+    const entry = url.host === 'secure.runescape.com' ? tables[table as Table] : undefined;
+    if (!entry) return new Response('<html>404</html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+    // The shape of a real answer (index_lite.json, read 2026-11-29): skills, then activities with rank and score.
+    return Response.json({
+      name: url.searchParams.get('player'),
+      skills: [{ id: 0, name: 'Overall', rank: 1000, level: 1500, xp: entry.xp }],
+      activities: [
+        { id: 0, name: 'Grid Points', rank: -1, score: -1 },
+        ...Object.entries(entry.scores).map(([name, score], i) => ({ id: i + 1, name, rank: score < 0 ? -1 : 500, score })),
+      ],
+    });
+  }) as typeof fetch;
+  return { calls, fetchHiscores };
+}
+
+/** The tables of an ironman with `kc` Maggot King kills: the main table and the ironman table, with the same xp. */
+const IRONMAN = (kc: number): Partial<Record<Table, Entry>> => ({
+  hiscore_oldschool: { xp: 5_000_000, scores: { 'Maggot King': kc, Zulrah: -1 } },
+  hiscore_oldschool_ironman: { xp: 5_000_000, scores: { 'Maggot King': kc, Zulrah: -1 } },
+});
+
+/** A server on the ironman fixture (player FixtureIron) with a typed kc of 12, the Hiscores read on, and a fake clock. */
+async function hiscoresServer(name: string, fetchHiscores: typeof fetch, opts: { hiscores?: boolean; clock?: { now: number }; stateDir?: string } = {}) {
+  const file = join(dir, name, 'profile.json');
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify(ONE_GOAL), { flag: 'wx' }).catch(() => undefined);
+  const stateDir = opts.stateDir ?? join(dir, 'fixture');
+  const clock = opts.clock ?? { now: Date.UTC(2026, 10, 29, 12) };
+  const on = await startUiServer({
+    port: 0, stateFile: join(stateDir, 'state.json'), bankFile: join(stateDir, 'bank.json'), pageDir: join(dir, 'page'), iconCacheDir: join(dir, 'icons'), bossNotesDir: NOTES, profileFile: file,
+    hiscores: opts.hiscores ?? true, fetchHiscores, now: () => clock.now,
+  });
+  return { file, on, clock, view: async () => JSON.parse((await send(PROFILE, { on })).body) };
+}
+
+test('with a Hiscores answer, the kc and the account type reach the profile endpoint, and the kc drives the dry math', async () => {
+  const jagex = fakeHiscores(IRONMAN(57));
+  const { on, view } = await hiscoresServer('hiscores-answer', jagex.fetchHiscores);
+  try {
+    const shown = await view();
+
+    assert.equal(shown.accountType, 'ironman');
+    assert.deepEqual(shown.kc, { 'Maggot King': 12 }, 'the typed kc stays as typed');
+    assert.equal(shown.hiscores.kc['Maggot King'], 57);
+    assert.equal(shown.hiscores.ageMs, 0);
+    assert.equal(shown.goals[0].dry.kc, 57);
+  } finally {
+    await on.close();
+  }
+});
+
+test('the Hiscores request carries the player name and a generic User-Agent, and nothing else', async () => {
+  const jagex = fakeHiscores(IRONMAN(57));
+  const { on, view } = await hiscoresServer('hiscores-privacy', jagex.fetchHiscores);
+  try {
+    await view();
+
+    assert.ok(jagex.calls.length > 0);
+    for (const call of jagex.calls) {
+      const url = new URL(call.url);
+      assert.equal(url.origin, 'https://secure.runescape.com', call.url);
+      assert.match(url.pathname, /^\/m=hiscore_oldschool[a-z_]*\/index_lite\.json$/, call.url);
+      assert.deepEqual([...url.searchParams.entries()], [['player', 'FixtureIron']], call.url);
+      assert.deepEqual(Object.keys(call.headers), ['user-agent']);
+      assert.match(call.headers['user-agent'], /^osrs-pvm-coach\b/);
+      assert.ok(!/FixtureIron|@|https?:/i.test(call.headers['user-agent']), call.headers['user-agent']);
+    }
+  } finally {
+    await on.close();
+  }
+});
+
+test('with no network, the account type is unknown and the typed kc drives the dry math', async () => {
+  const jagex = fakeHiscores(IRONMAN(57), { offline: true });
+  const { on, view } = await hiscoresServer('hiscores-offline', jagex.fetchHiscores);
+  try {
+    const shown = await view();
+
+    assert.equal(shown.accountType, 'unknown');
+    assert.equal(shown.hiscores, null);
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
+test('with no Hiscores entry for the boss, the typed kc drives the dry math', async () => {
+  const jagex = fakeHiscores({
+    hiscore_oldschool: { xp: 5_000_000, scores: { 'Maggot King': -1 } },
+  });
+  const { on, view } = await hiscoresServer('hiscores-no-entry', jagex.fetchHiscores);
+  try {
+    const shown = await view();
+
+    assert.equal(shown.accountType, 'main');
+    assert.equal(shown.hiscores.kc['Maggot King'], undefined);
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
+test('with no player name (logged out), the Hiscores are not asked and the typed kc is used', async () => {
+  const jagex = fakeHiscores(IRONMAN(57));
+  const { on, view } = await hiscoresServer('hiscores-no-name', jagex.fetchHiscores, { stateDir: join(dir, 'logged-out') });
+  try {
+    const shown = await view();
+
+    assert.deepEqual(jagex.calls, []);
+    assert.equal(shown.accountType, 'unknown');
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
+test('the cache asks the Hiscores again only after 5 minutes, and the page shows the age of the answer', async () => {
+  const jagex = fakeHiscores(IRONMAN(57));
+  const { on, clock, view } = await hiscoresServer('hiscores-cache', jagex.fetchHiscores);
+  try {
+    await view();
+    const once = jagex.calls.length;
+    clock.now += 4 * 60_000;
+    const later = await view();
+
+    assert.equal(jagex.calls.length, once, 'no new request within 5 minutes');
+    assert.equal(later.hiscores.ageMs, 4 * 60_000);
+
+    clock.now += 60_000;
+    await view();
+    assert.equal(jagex.calls.length, 2 * once, 'one new read after 5 minutes');
+  } finally {
+    await on.close();
+  }
+});
+
+test('with no network, the cache also limits the requests', async () => {
+  const net = { offline: true };
+  const jagex = fakeHiscores(IRONMAN(57), net);
+  const { on, clock, view } = await hiscoresServer('hiscores-cache-offline', jagex.fetchHiscores);
+  try {
+    await view();
+    clock.now += 60_000;
+    await view();
+
+    assert.equal(jagex.calls.length, 1);
+  } finally {
+    await on.close();
+  }
+});
+
+test('with the read off, the Hiscores are never asked and the typed kc is used', async () => {
+  const jagex = fakeHiscores(IRONMAN(57));
+  const { on, view } = await hiscoresServer('hiscores-off', jagex.fetchHiscores, { hiscores: false });
+  try {
+    const shown = await view();
+
+    assert.deepEqual(jagex.calls, []);
+    assert.equal(shown.accountType, 'unknown');
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
+test('the account type is the most specific table whose entry matches the main table', async () => {
+  const at = (xp: number) => ({ xp, scores: { 'Maggot King': 57 } });
+  const cases: [string, Partial<Record<Table, Entry>>][] = [
+    ['main', { hiscore_oldschool: at(9) }],
+    ['ironman', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(9) }],
+    ['hardcore ironman', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(9), hiscore_oldschool_hardcore_ironman: at(9) }],
+    ['ultimate ironman', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(9), hiscore_oldschool_ultimate: at(9) }],
+    // A dead hardcore keeps a frozen hardcore entry; a de-ironed account keeps a frozen ironman entry.
+    ['ironman', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(9), hiscore_oldschool_hardcore_ironman: at(5) }],
+    ['ironman', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(9), hiscore_oldschool_ultimate: at(5) }],
+    ['main', { hiscore_oldschool: at(9), hiscore_oldschool_ironman: at(5) }],
+  ];
+  for (const [i, [expected, tables]] of cases.entries()) {
+    const { on, view } = await hiscoresServer(`hiscores-type-${i}`, fakeHiscores(tables).fetchHiscores);
+    try {
+      assert.equal((await view()).accountType, expected, JSON.stringify(tables));
+    } finally {
+      await on.close();
+    }
+  }
+});
+
+test('with no network after a restart, the last Hiscores answer still shows, with its age', async () => {
+  const clock = { now: Date.UTC(2026, 10, 29, 12) };
+  const online = await hiscoresServer('hiscores-restart', fakeHiscores(IRONMAN(57)).fetchHiscores, { clock });
+  try {
+    await online.view();
+  } finally {
+    await online.on.close();
+  }
+  clock.now += 60 * 60_000;
+  const offline = await hiscoresServer('hiscores-restart', fakeHiscores(IRONMAN(57), { offline: true }).fetchHiscores, { clock });
+  try {
+    const shown = await offline.view();
+
+    assert.equal(shown.accountType, 'ironman');
+    assert.equal(shown.hiscores.kc['Maggot King'], 57);
+    assert.equal(shown.hiscores.ageMs, 60 * 60_000);
+    assert.equal(shown.goals[0].dry.kc, 57);
+  } finally {
+    await offline.on.close();
+  }
+});
+
+test('with no network, a stored Hiscores answer for another player name is not shown: the account type is unknown and the typed kc is used', async () => {
+  const file = join(dir, 'hiscores-other-name', 'profile.json');
+  await mkdir(dirname(file), { recursive: true });
+  const otherPlayer = { name: 'SomeoneElse', accountType: 'ultimate ironman', kc: { 'Maggot King': 900 }, readAt: Date.UTC(2026, 10, 29, 11) };
+  await writeFile(file, JSON.stringify({ ...ONE_GOAL, hiscores: otherPlayer }));
+  const { on, view } = await hiscoresServer('hiscores-other-name', fakeHiscores(IRONMAN(57), { offline: true }).fetchHiscores);
+  try {
+    const shown = await view();
+
+    assert.equal(shown.accountType, 'unknown');
+    assert.equal(shown.hiscores, null);
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
+test('a write from the page keeps the last Hiscores answer in the profile file', async () => {
+  const { file, on, view } = await hiscoresServer('hiscores-write', fakeHiscores(IRONMAN(57)).fetchHiscores);
+  try {
+    await view();
+    const reply = await send(PROFILE, {
+      on, method: 'PUT', headers: { Origin: `http://127.0.0.1:${on.port}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ goals: [FANG], kc: { 'Maggot King': 20 } }),
+    });
+
+    assert.equal(reply.status, 200, reply.body);
+    assert.equal(JSON.parse(reply.body).accountType, 'ironman');
+    const onDisk = JSON.parse(await readFile(file, 'utf8'));
+    assert.deepEqual(onDisk.kc, { 'Maggot King': 20 });
+    assert.equal(onDisk.hiscores.kc['Maggot King'], 57);
   } finally {
     await on.close();
   }

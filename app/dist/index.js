@@ -20,8 +20,8 @@ var __commonJS = (cb, mod) => function __require2() {
   }
 };
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -3116,9 +3116,9 @@ var require_extension = __commonJS({
   "node_modules/ws/lib/extension.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
-    function push(dest, name, elem) {
-      if (dest[name] === void 0) dest[name] = [elem];
-      else dest[name].push(elem);
+    function push(dest, name2, elem) {
+      if (dest[name2] === void 0) dest[name2] = [elem];
+      else dest[name2].push(elem);
     }
     function parse2(header) {
       const offers = /* @__PURE__ */ Object.create(null);
@@ -3144,12 +3144,12 @@ var require_extension = __commonJS({
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
             if (end === -1) end = i;
-            const name = header.slice(start, end);
+            const name2 = header.slice(start, end);
             if (code === 44) {
-              push(offers, name, params);
+              push(offers, name2, params);
               params = /* @__PURE__ */ Object.create(null);
             } else {
-              extensionName = name;
+              extensionName = name2;
             }
             start = end = -1;
           } else {
@@ -4757,9 +4757,9 @@ var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 var __exportAll = (all, symbols) => {
   let target = {};
-  for (var name in all) {
-    __defProp2(target, name, {
-      get: all[name],
+  for (var name2 in all) {
+    __defProp2(target, name2, {
+      get: all[name2],
       enumerable: true
     });
   }
@@ -5343,12 +5343,12 @@ function merge(a, b) {
   });
   return clone(a, def);
 }
-function partial(Class2, schema, mask, name = "partial") {
+function partial(Class2, schema, mask, name2 = "partial") {
   const currDef = schema._zod.def;
   const checks = currDef.checks;
   const hasChecks = checks && checks.length > 0;
   if (hasChecks) {
-    throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
+    throw new Error(`.${name2}() cannot be used on object schemas containing refinements`);
   }
   const selected = mask ? new Set(maskedKeys(schema, mask)) : void 0;
   const newShape = {};
@@ -5688,7 +5688,7 @@ function newError(Definition) {
   return new Definition();
 }
 // @__NO_SIDE_EFFECTS__
-function $constructor(name, initializer3, proto, params) {
+function $constructor(name2, initializer3, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
@@ -5706,10 +5706,10 @@ function $constructor(name, initializer3, proto, params) {
       } finally {
         _zodDesc.value = void 0;
       }
-    } else if (inst._zod.traits.has(name)) {
+    } else if (inst._zod.traits.has(name2)) {
       return;
     }
-    inst._zod.traits.add(name);
+    inst._zod.traits.add(name2);
     initializer3(inst, def);
     if (initialized) {
       const own2 = Object.getPrototypeOf(inst);
@@ -5735,7 +5735,7 @@ function $constructor(name, initializer3, proto, params) {
   const Parent = params?.Parent ?? Object;
   class Definition extends Parent {
   }
-  Object.defineProperty(Definition, "name", { value: name });
+  Object.defineProperty(Definition, "name", { value: name2 });
   function _(def) {
     const inst = params?.Parent ? newError(Definition) : this;
     init(inst, def);
@@ -5756,10 +5756,10 @@ function $constructor(name, initializer3, proto, params) {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
-      return inst?._zod?.traits?.has(name);
+      return inst?._zod?.traits?.has(name2);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
+  Object.defineProperty(_, "name", { value: name2 });
   return _;
 }
 var $ZodAsyncError = class extends Error {
@@ -5768,8 +5768,8 @@ var $ZodAsyncError = class extends Error {
   }
 };
 var $ZodEncodeError = class extends Error {
-  constructor(name) {
-    super(`Encountered unidirectional transform during encode: ${name}`);
+  constructor(name2) {
+    super(`Encountered unidirectional transform during encode: ${name2}`);
     this.name = "ZodEncodeError";
   }
 };
@@ -15925,10 +15925,10 @@ function promptArgumentsFromStandardSchema(schema) {
   const jsonSchema = standardSchemaToJsonSchema(schema, "input");
   const properties = jsonSchema.properties || {};
   const required2 = jsonSchema.required || [];
-  return Object.entries(properties).map(([name, prop]) => ({
-    name,
+  return Object.entries(properties).map(([name2, prop]) => ({
+    name: name2,
     description: prop?.description,
-    required: required2.includes(name)
+    required: required2.includes(name2)
   }));
 }
 function isJsonObject(value) {
@@ -15983,7 +15983,7 @@ function walkProperty(node2, path, vendor, unsupported) {
 function walkRequestedSchema(converted, vendor) {
   const pruned = {};
   const unsupported = [];
-  for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name, node2]) => [name, walkProperty(node2, `properties.${name}`, vendor, unsupported)]));
+  for (const [key, value] of Object.entries(converted)) if (key === "properties" && isJsonObject(value)) pruned[key] = Object.fromEntries(Object.entries(value).map(([name2, node2]) => [name2, walkProperty(node2, `properties.${name2}`, vendor, unsupported)]));
   else if (ROOT_KEYS.has(key)) pruned[key] = value;
   else if (!isAnnotationOnlyJsonSchemaKeyword(key)) unsupported.push(key);
   if (unsupported.length > 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Elicitation requestedSchema contains unsupported JSON Schema constraint(s) after Standard Schema conversion: ${unsupported.join(", ")}`);
@@ -15991,7 +15991,7 @@ function walkRequestedSchema(converted, vendor) {
 }
 function describeUnsupportedProperties(pruned, fallback) {
   if (!isJsonObject(pruned.properties)) return fallback;
-  const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name]) => `properties.${name}`);
+  const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name2]) => `properties.${name2}`);
   return offenders.length > 0 ? offenders.join(", ") : fallback;
 }
 function findDroppedConstraintPaths(original, parsed, path = "") {
@@ -16275,9 +16275,9 @@ var authSchemas = {
 var _specTypeSchemas = {};
 var _isSpecType = {};
 function register(key, schema) {
-  const name = key.slice(0, -6);
-  _specTypeSchemas[name] = schema;
-  _isSpecType[name] = (v) => schema.safeParse(v).success;
+  const name2 = key.slice(0, -6);
+  _specTypeSchemas[name2] = schema;
+  _isSpecType[name2] = (v) => schema.safeParse(v).success;
 }
 for (const key of SPEC_SCHEMA_KEYS) register(key, schemas_exports2[key]);
 for (const [key, schema] of Object.entries(authSchemas)) register(key, schema);
@@ -17240,22 +17240,22 @@ function serializeMessage(message) {
   return JSON.stringify(message) + "\n";
 }
 var TOOL_NAME_REGEX = /^[A-Za-z0-9._-]{1,128}$/;
-function validateToolName(name) {
+function validateToolName(name2) {
   const warnings = [];
-  if (name.length === 0) return {
+  if (name2.length === 0) return {
     isValid: false,
     warnings: ["Tool name cannot be empty"]
   };
-  if (name.length > 128) return {
+  if (name2.length > 128) return {
     isValid: false,
-    warnings: [`Tool name exceeds maximum length of 128 characters (current: ${name.length})`]
+    warnings: [`Tool name exceeds maximum length of 128 characters (current: ${name2.length})`]
   };
-  if (name.includes(" ")) warnings.push("Tool name contains spaces, which may cause parsing issues");
-  if (name.includes(",")) warnings.push("Tool name contains commas, which may cause parsing issues");
-  if (name.startsWith("-") || name.endsWith("-")) warnings.push("Tool name starts or ends with a dash, which may cause parsing issues in some contexts");
-  if (name.startsWith(".") || name.endsWith(".")) warnings.push("Tool name starts or ends with a dot, which may cause parsing issues in some contexts");
-  if (!TOOL_NAME_REGEX.test(name)) {
-    const invalidChars = [...name].filter((char) => !/[A-Za-z0-9._-]/.test(char)).filter((char, index, arr) => arr.indexOf(char) === index);
+  if (name2.includes(" ")) warnings.push("Tool name contains spaces, which may cause parsing issues");
+  if (name2.includes(",")) warnings.push("Tool name contains commas, which may cause parsing issues");
+  if (name2.startsWith("-") || name2.endsWith("-")) warnings.push("Tool name starts or ends with a dash, which may cause parsing issues in some contexts");
+  if (name2.startsWith(".") || name2.endsWith(".")) warnings.push("Tool name starts or ends with a dot, which may cause parsing issues in some contexts");
+  if (!TOOL_NAME_REGEX.test(name2)) {
+    const invalidChars = [...name2].filter((char) => !/[A-Za-z0-9._-]/.test(char)).filter((char, index, arr) => arr.indexOf(char) === index);
     warnings.push(`Tool name contains invalid characters: ${invalidChars.map((c) => `"${c}"`).join(", ")}`, "Allowed characters are: A-Z, a-z, 0-9, underscore (_), dash (-), and dot (.)");
     return {
       isValid: false,
@@ -17267,18 +17267,18 @@ function validateToolName(name) {
     warnings
   };
 }
-function issueToolNameWarning(name, warnings) {
+function issueToolNameWarning(name2, warnings) {
   if (warnings.length > 0) {
-    console.warn(`Tool name validation warning for "${name}":`);
+    console.warn(`Tool name validation warning for "${name2}":`);
     for (const warning of warnings) console.warn(`  - ${warning}`);
     console.warn("Tool registration will proceed, but this may cause compatibility issues.");
     console.warn("Consider updating the tool name to conform to the MCP tool naming standard.");
     console.warn("See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details.");
   }
 }
-function validateAndWarnToolName(name) {
-  const result = validateToolName(name);
-  issueToolNameWarning(name, result.warnings);
+function validateAndWarnToolName(name2) {
+  const result = validateToolName(name2);
+  issueToolNameWarning(name2, result.warnings);
   return result.isValid;
 }
 function isZodV4Schema(v) {
@@ -17442,9 +17442,9 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
   exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
   const code_1 = require_code$1();
   var ValueError = class extends Error {
-    constructor(name) {
-      super(`CodeGen: "code" for ${name} not defined`);
-      this.value = name.value;
+    constructor(name2) {
+      super(`CodeGen: "code" for ${name2} not defined`);
+      this.value = name2.value;
     }
   };
   var UsedValueState;
@@ -17514,23 +17514,23 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
     value(nameOrPrefix, value) {
       var _a3;
       if (value.ref === void 0) throw new Error("CodeGen: ref must be passed in value");
-      const name = this.toName(nameOrPrefix);
-      const { prefix } = name;
+      const name2 = this.toName(nameOrPrefix);
+      const { prefix } = name2;
       const valueKey = (_a3 = value.key) !== null && _a3 !== void 0 ? _a3 : value.ref;
       let vs = this._values[prefix];
       if (vs) {
         const _name = vs.get(valueKey);
         if (_name) return _name;
       } else vs = this._values[prefix] = /* @__PURE__ */ new Map();
-      vs.set(valueKey, name);
+      vs.set(valueKey, name2);
       const s = this._scope[prefix] || (this._scope[prefix] = []);
       const itemIndex = s.length;
       s[itemIndex] = value.ref;
-      name.setValue(value, {
+      name2.setValue(value, {
         property: prefix,
         itemIndex
       });
-      return name;
+      return name2;
     }
     getValue(prefix, keyOrRef) {
       const vs = this._values[prefix];
@@ -17538,15 +17538,15 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
       return vs.get(keyOrRef);
     }
     scopeRefs(scopeName, values = this._values) {
-      return this._reduceValues(values, (name) => {
-        if (name.scopePath === void 0) throw new Error(`CodeGen: name "${name}" has no value`);
-        return (0, code_1._)`${scopeName}${name.scopePath}`;
+      return this._reduceValues(values, (name2) => {
+        if (name2.scopePath === void 0) throw new Error(`CodeGen: name "${name2}" has no value`);
+        return (0, code_1._)`${scopeName}${name2.scopePath}`;
       });
     }
     scopeCode(values = this._values, usedValues, getCode) {
-      return this._reduceValues(values, (name) => {
-        if (name.value === void 0) throw new Error(`CodeGen: name "${name}" has no value`);
-        return name.value.code;
+      return this._reduceValues(values, (name2) => {
+        if (name2.value === void 0) throw new Error(`CodeGen: name "${name2}" has no value`);
+        return name2.value.code;
       }, usedValues, getCode);
     }
     _reduceValues(values, valueCode, usedValues = {}, getCode) {
@@ -17555,16 +17555,16 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
         const vs = values[prefix];
         if (!vs) continue;
         const nameSet = usedValues[prefix] = usedValues[prefix] || /* @__PURE__ */ new Map();
-        vs.forEach((name) => {
-          if (nameSet.has(name)) return;
-          nameSet.set(name, UsedValueState.Started);
-          let c = valueCode(name);
+        vs.forEach((name2) => {
+          if (nameSet.has(name2)) return;
+          nameSet.set(name2, UsedValueState.Started);
+          let c = valueCode(name2);
           if (c) {
             const def = this.opts.es5 ? exports.varKinds.var : exports.varKinds.const;
-            code = (0, code_1._)`${code}${def} ${name} = ${c};${this.opts._n}`;
-          } else if (c = getCode === null || getCode === void 0 ? void 0 : getCode(name)) code = (0, code_1._)`${code}${c}${this.opts._n}`;
-          else throw new ValueError(name);
-          nameSet.set(name, UsedValueState.Completed);
+            code = (0, code_1._)`${code}${def} ${name2} = ${c};${this.opts._n}`;
+          } else if (c = getCode === null || getCode === void 0 ? void 0 : getCode(name2)) code = (0, code_1._)`${code}${c}${this.opts._n}`;
+          else throw new ValueError(name2);
+          nameSet.set(name2, UsedValueState.Completed);
         });
       }
       return code;
@@ -17672,10 +17672,10 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
   };
   var Def = class extends Node {
-    constructor(varKind, name, rhs) {
+    constructor(varKind, name2, rhs) {
       super();
       this.varKind = varKind;
-      this.name = name;
+      this.name = name2;
       this.rhs = rhs;
     }
     render({ es5, _n }) {
@@ -17878,28 +17878,28 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
   };
   var ForRange = class extends For {
-    constructor(varKind, name, from, to) {
+    constructor(varKind, name2, from, to) {
       super();
       this.varKind = varKind;
-      this.name = name;
+      this.name = name2;
       this.from = from;
       this.to = to;
     }
     render(opts) {
       const varKind = opts.es5 ? scope_1.varKinds.var : this.varKind;
-      const { name, from, to } = this;
-      return `for(${varKind} ${name}=${from}; ${name}<${to}; ${name}++)` + super.render(opts);
+      const { name: name2, from, to } = this;
+      return `for(${varKind} ${name2}=${from}; ${name2}<${to}; ${name2}++)` + super.render(opts);
     }
     get names() {
       return addExprNames(addExprNames(super.names, this.from), this.to);
     }
   };
   var ForIter = class extends For {
-    constructor(loop, varKind, name, iterable) {
+    constructor(loop, varKind, name2, iterable) {
       super();
       this.loop = loop;
       this.varKind = varKind;
-      this.name = name;
+      this.name = name2;
       this.iterable = iterable;
     }
     render(opts) {
@@ -17915,9 +17915,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
   };
   var Func = class extends BlockNode {
-    constructor(name, args, async) {
+    constructor(name2, args, async) {
       super();
-      this.name = name;
+      this.name = name2;
       this.args = args;
       this.async = async;
     }
@@ -17999,9 +17999,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       return this._extScope.name(prefix);
     }
     scopeValue(prefixOrName, value) {
-      const name = this._extScope.value(prefixOrName, value);
-      (this._values[name.prefix] || (this._values[name.prefix] = /* @__PURE__ */ new Set())).add(name);
-      return name;
+      const name2 = this._extScope.value(prefixOrName, value);
+      (this._values[name2.prefix] || (this._values[name2.prefix] = /* @__PURE__ */ new Set())).add(name2);
+      return name2;
     }
     getScopeValue(prefix, keyOrRef) {
       return this._extScope.getValue(prefix, keyOrRef);
@@ -18013,10 +18013,10 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       return this._extScope.scopeCode(this._values);
     }
     _def(varKind, nameOrPrefix, rhs, constant) {
-      const name = this._scope.toName(nameOrPrefix);
-      if (rhs !== void 0 && constant) this._constants[name.str] = rhs;
-      this._leafNode(new Def(varKind, name, rhs));
-      return name;
+      const name2 = this._scope.toName(nameOrPrefix);
+      if (rhs !== void 0 && constant) this._constants[name2.str] = rhs;
+      this._leafNode(new Def(varKind, name2, rhs));
+      return name2;
     }
     const(nameOrPrefix, rhs, _constant) {
       return this._def(scope_1.varKinds.const, nameOrPrefix, rhs, _constant);
@@ -18076,24 +18076,24 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       return this._for(new ForLoop(iteration), forBody);
     }
     forRange(nameOrPrefix, from, to, forBody, varKind = this.opts.es5 ? scope_1.varKinds.var : scope_1.varKinds.let) {
-      const name = this._scope.toName(nameOrPrefix);
-      return this._for(new ForRange(varKind, name, from, to), () => forBody(name));
+      const name2 = this._scope.toName(nameOrPrefix);
+      return this._for(new ForRange(varKind, name2, from, to), () => forBody(name2));
     }
     forOf(nameOrPrefix, iterable, forBody, varKind = scope_1.varKinds.const) {
-      const name = this._scope.toName(nameOrPrefix);
+      const name2 = this._scope.toName(nameOrPrefix);
       if (this.opts.es5) {
         const arr = iterable instanceof code_1.Name ? iterable : this.var("_arr", iterable);
         return this.forRange("_i", 0, (0, code_1._)`${arr}.length`, (i) => {
-          this.var(name, (0, code_1._)`${arr}[${i}]`);
-          forBody(name);
+          this.var(name2, (0, code_1._)`${arr}[${i}]`);
+          forBody(name2);
         });
       }
-      return this._for(new ForIter("of", varKind, name, iterable), () => forBody(name));
+      return this._for(new ForIter("of", varKind, name2, iterable), () => forBody(name2));
     }
     forIn(nameOrPrefix, obj, forBody, varKind = this.opts.es5 ? scope_1.varKinds.var : scope_1.varKinds.const) {
       if (this.opts.ownProperties) return this.forOf(nameOrPrefix, (0, code_1._)`Object.keys(${obj})`, forBody);
-      const name = this._scope.toName(nameOrPrefix);
-      return this._for(new ForIter("in", varKind, name, obj), () => forBody(name));
+      const name2 = this._scope.toName(nameOrPrefix);
+      return this._for(new ForIter("in", varKind, name2, obj), () => forBody(name2));
     }
     endFor() {
       return this._endBlockNode(For);
@@ -18143,8 +18143,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this._nodes.length = len;
       return this;
     }
-    func(name, args = code_1.nil, async, funcBody) {
-      this._blockNode(new Func(name, args, async));
+    func(name2, args = code_1.nil, async, funcBody) {
+      this._blockNode(new Func(name2, args, async));
       if (funcBody) this.code(funcBody).endFunc();
       return this;
     }
@@ -19300,10 +19300,10 @@ var require_resolve = /* @__PURE__ */ __commonJSMin(((exports) => {
         } else this.refs[ref] = fullPath;
         return ref;
       }
-      function addAnchor(anchor2) {
-        if (typeof anchor2 == "string") {
-          if (!ANCHOR.test(anchor2)) throw new Error(`invalid anchor "${anchor2}"`);
-          addRef.call(this, `#${anchor2}`);
+      function addAnchor(anchor3) {
+        if (typeof anchor3 == "string") {
+          if (!ANCHOR.test(anchor3)) throw new Error(`invalid anchor "${anchor3}"`);
+          addRef.call(this, `#${anchor3}`);
         }
       }
     });
@@ -20444,8 +20444,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     "urn",
     "urn:uuid"
   ];
-  function isValidSchemeName(name) {
-    return supportedSchemeNames.indexOf(name) !== -1;
+  function isValidSchemeName(name2) {
+    return supportedSchemeNames.indexOf(name2) !== -1;
   }
   function wsIsSecure(wsComponent) {
     if (wsComponent.secure === true) return true;
@@ -20717,10 +20717,10 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   }
   function hasMalformedPercentEncoding(component) {
     if (component === void 0) return false;
-    let percent = component.indexOf("%");
-    while (percent !== -1) {
-      if (percent + 2 >= component.length || !/^[\da-f]{2}$/iu.test(component.slice(percent + 1, percent + 3))) return true;
-      percent = component.indexOf("%", percent + 3);
+    let percent2 = component.indexOf("%");
+    while (percent2 !== -1) {
+      if (percent2 + 2 >= component.length || !/^[\da-f]{2}$/iu.test(component.slice(percent2 + 1, percent2 + 3))) return true;
+      percent2 = component.indexOf("%", percent2 + 3);
     }
     return false;
   }
@@ -21269,14 +21269,14 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
       }
       return this;
     }
-    addFormat(name, format) {
+    addFormat(name2, format) {
       if (typeof format == "string") format = new RegExp(format);
-      this.formats[name] = format;
+      this.formats[name2] = format;
       return this;
     }
     errorsText(errors = this.errors, { separator = ", ", dataVar = "data" } = {}) {
       if (!errors || errors.length === 0) return "No errors";
-      return errors.map((e) => `${dataVar}${e.instancePath} ${e.message}`).reduce((text, msg) => text + separator + msg);
+      return errors.map((e) => `${dataVar}${e.instancePath} ${e.message}`).reduce((text2, msg) => text2 + separator + msg);
     }
     $dataMetaSchema(metaSchema, keywordsJsonPointers) {
       const rules = this.RULES.all;
@@ -21371,9 +21371,9 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
     else for (const key in optsSchemas) this.addSchema(optsSchemas[key], key);
   }
   function addInitialFormats() {
-    for (const name in this.opts.formats) {
-      const format = this.opts.formats[name];
-      if (format) this.addFormat(name, format);
+    for (const name2 in this.opts.formats) {
+      const format = this.opts.formats[name2];
+      if (format) this.addFormat(name2, format);
     }
   }
   function addInitialKeywords(defs) {
@@ -23203,10 +23203,10 @@ var require_dynamicAnchor = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaType: "string",
     code: (cxt) => dynamicAnchor(cxt, cxt.schema)
   };
-  function dynamicAnchor(cxt, anchor2) {
+  function dynamicAnchor(cxt, anchor3) {
     const { gen, it } = cxt;
-    it.schemaEnv.root.dynamicAnchors[anchor2] = true;
-    const v = (0, codegen_1._)`${names_1.default.dynamicAnchors}${(0, codegen_1.getProperty)(anchor2)}`;
+    it.schemaEnv.root.dynamicAnchors[anchor3] = true;
+    const v = (0, codegen_1._)`${names_1.default.dynamicAnchors}${(0, codegen_1.getProperty)(anchor3)}`;
     const validate2 = it.errSchemaPath === "#" ? it.validateName : _getValidate(cxt);
     gen.if((0, codegen_1._)`!${v}`, () => gen.assign(v, validate2));
   }
@@ -23242,7 +23242,7 @@ var require_dynamicRef = /* @__PURE__ */ __commonJSMin(((exports) => {
   function dynamicRef(cxt, ref) {
     const { gen, keyword, it } = cxt;
     if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`);
-    const anchor2 = ref.slice(1);
+    const anchor3 = ref.slice(1);
     if (it.allErrors) _dynamicRef();
     else {
       const valid = gen.let("valid", false);
@@ -23250,8 +23250,8 @@ var require_dynamicRef = /* @__PURE__ */ __commonJSMin(((exports) => {
       cxt.ok(valid);
     }
     function _dynamicRef(valid) {
-      if (it.schemaEnv.root.dynamicAnchors[anchor2]) {
-        const v = gen.let("_v", (0, codegen_1._)`${names_1.default.dynamicAnchors}${(0, codegen_1.getProperty)(anchor2)}`);
+      if (it.schemaEnv.root.dynamicAnchors[anchor3]) {
+        const v = gen.let("_v", (0, codegen_1._)`${names_1.default.dynamicAnchors}${(0, codegen_1.getProperty)(anchor3)}`);
         gen.if(v, _callRef(v, valid), _callRef(it.validateName, valid));
       } else _callRef(it.validateName, valid)();
     }
@@ -24382,8 +24382,8 @@ var require_formats = /* @__PURE__ */ __commonJSMin(((exports) => {
     if (!matches) return false;
     const year = +matches[1];
     const month = +matches[2];
-    const day = +matches[3];
-    return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+    const day2 = +matches[3];
+    return month >= 1 && month <= 12 && day2 >= 1 && day2 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
   }
   function compareDate(d1, d2) {
     if (!(d1 && d2)) return void 0;
@@ -24577,9 +24577,9 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (opts.keywords) (0, limit_1.default)(ajv);
     return ajv;
   };
-  formatsPlugin.get = (name, mode = "full") => {
-    const f = (mode === "fast" ? formats_1.fastFormats : formats_1.fullFormats)[name];
-    if (!f) throw new Error(`Unknown format "${name}"`);
+  formatsPlugin.get = (name2, mode = "full") => {
+    const f = (mode === "fast" ? formats_1.fastFormats : formats_1.fullFormats)[name2];
+    if (!f) throw new Error(`Unknown format "${name2}"`);
     return f;
   };
   function addFormats2(ajv, list, fs, exportName) {
@@ -25722,14 +25722,14 @@ var McpServer = class {
   *
   * @internal
   */
-  toolInputSchemaJson(name) {
-    const tool = this._registeredTools[name];
+  toolInputSchemaJson(name2) {
+    const tool = this._registeredTools[name2];
     if (tool === void 0 || !tool.enabled) return void 0;
-    if (Object.hasOwn(this._toolInputSchemaJson, name)) return this._toolInputSchemaJson[name];
+    if (Object.hasOwn(this._toolInputSchemaJson, name2)) return this._toolInputSchemaJson[name2];
     if (tool.inputSchema === void 0) return EMPTY_OBJECT_JSON_SCHEMA;
     try {
       const json = standardSchemaToJsonSchema(tool.inputSchema, "input");
-      this._toolInputSchemaJson[name] = json;
+      this._toolInputSchemaJson[name2] = json;
       return json;
     } catch {
       return;
@@ -25805,12 +25805,12 @@ var McpServer = class {
     this.server.assertCanSetRequestHandler("tools/list");
     this.server.assertCanSetRequestHandler("tools/call");
     this.server.registerCapabilities({ tools: { listChanged: this.server.getCapabilities().tools?.listChanged ?? true } });
-    this.server.setRequestHandler("tools/list", () => ({ tools: Object.entries(this._registeredTools).filter(([, tool]) => tool.enabled).map(([name, tool]) => {
+    this.server.setRequestHandler("tools/list", () => ({ tools: Object.entries(this._registeredTools).filter(([, tool]) => tool.enabled).map(([name2, tool]) => {
       const toolDefinition = {
-        name,
+        name: name2,
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.inputSchema ? convertListedInputSchema(name, tool.inputSchema) : EMPTY_OBJECT_JSON_SCHEMA,
+        inputSchema: tool.inputSchema ? convertListedInputSchema(name2, tool.inputSchema) : EMPTY_OBJECT_JSON_SCHEMA,
         annotations: tool.annotations,
         icons: tool.icons,
         execution: tool.execution,
@@ -25943,8 +25943,8 @@ var McpServer = class {
       return { resources: [...resources, ...templateResources] };
     });
     this.server.setRequestHandler("resources/templates/list", async () => {
-      return { resourceTemplates: Object.entries(this._registeredResourceTemplates).map(([name, template]) => ({
-        name,
+      return { resourceTemplates: Object.entries(this._registeredResourceTemplates).map(([name2, template]) => ({
+        name: name2,
         uriTemplate: template.resourceTemplate.uriTemplate.toString(),
         ...template.metadata
       })) };
@@ -25981,9 +25981,9 @@ var McpServer = class {
     this.server.assertCanSetRequestHandler("prompts/list");
     this.server.assertCanSetRequestHandler("prompts/get");
     this.server.registerCapabilities({ prompts: { listChanged: this.server.getCapabilities().prompts?.listChanged ?? true } });
-    this.server.setRequestHandler("prompts/list", () => ({ prompts: Object.entries(this._registeredPrompts).filter(([, prompt]) => prompt.enabled).map(([name, prompt]) => {
+    this.server.setRequestHandler("prompts/list", () => ({ prompts: Object.entries(this._registeredPrompts).filter(([, prompt]) => prompt.enabled).map(([name2, prompt]) => {
       return {
-        name,
+        name: name2,
         title: prompt.title,
         description: prompt.description,
         arguments: prompt.argsSchema ? promptArgumentsFromStandardSchema(prompt.argsSchema) : void 0,
@@ -25999,29 +25999,29 @@ var McpServer = class {
     });
     this._promptHandlersInitialized = true;
   }
-  registerResource(name, uriOrTemplate, config2, readCallback) {
+  registerResource(name2, uriOrTemplate, config2, readCallback) {
     const { cacheHint, scopeChallenge, ...resourceMetadata } = config2;
     const metadata = resourceMetadata;
-    if (cacheHint !== void 0) assertValidCacheHint(cacheHint, `resource ${name}`);
+    if (cacheHint !== void 0) assertValidCacheHint(cacheHint, `resource ${name2}`);
     if (typeof uriOrTemplate === "string") {
       if (this._registeredResources[uriOrTemplate]) throw new Error(`Resource ${uriOrTemplate} is already registered`);
-      const registeredResource = this._createRegisteredResource(name, config2.title, uriOrTemplate, metadata, scopeChallenge, readCallback);
+      const registeredResource = this._createRegisteredResource(name2, config2.title, uriOrTemplate, metadata, scopeChallenge, readCallback);
       if (cacheHint !== void 0) registeredResource.cacheHint = cacheHint;
       this.setResourceRequestHandlers();
       this.sendResourceListChanged();
       return registeredResource;
     } else {
-      if (this._registeredResourceTemplates[name]) throw new Error(`Resource template ${name} is already registered`);
-      const registeredResourceTemplate = this._createRegisteredResourceTemplate(name, config2.title, uriOrTemplate, metadata, scopeChallenge, readCallback);
+      if (this._registeredResourceTemplates[name2]) throw new Error(`Resource template ${name2} is already registered`);
+      const registeredResourceTemplate = this._createRegisteredResourceTemplate(name2, config2.title, uriOrTemplate, metadata, scopeChallenge, readCallback);
       if (cacheHint !== void 0) registeredResourceTemplate.cacheHint = cacheHint;
       this.setResourceRequestHandlers();
       this.sendResourceListChanged();
       return registeredResourceTemplate;
     }
   }
-  _createRegisteredResource(name, title, uri, metadata, scopeChallenge, readCallback) {
+  _createRegisteredResource(name2, title, uri, metadata, scopeChallenge, readCallback) {
     const registeredResource = {
-      name,
+      name: name2,
       title,
       metadata,
       readCallback,
@@ -26053,7 +26053,7 @@ var McpServer = class {
     this._registeredResources[uri] = registeredResource;
     return registeredResource;
   }
-  _createRegisteredResourceTemplate(name, title, template, metadata, scopeChallenge, readCallback) {
+  _createRegisteredResourceTemplate(name2, title, template, metadata, scopeChallenge, readCallback) {
     const registeredResourceTemplate = {
       resourceTemplate: template,
       title,
@@ -26065,8 +26065,8 @@ var McpServer = class {
       enable: () => registeredResourceTemplate.update({ enabled: true }),
       remove: () => registeredResourceTemplate.update({ name: null }),
       update: (updates) => {
-        if (updates.name !== void 0 && updates.name !== name) {
-          delete this._registeredResourceTemplates[name];
+        if (updates.name !== void 0 && updates.name !== name2) {
+          delete this._registeredResourceTemplates[name2];
           if (updates.name) this._registeredResourceTemplates[updates.name] = registeredResourceTemplate;
         }
         if (updates.template !== void 0) registeredResourceTemplate.resourceTemplate = updates.template;
@@ -26084,12 +26084,12 @@ var McpServer = class {
         this.sendResourceListChanged();
       }
     };
-    this._registeredResourceTemplates[name] = registeredResourceTemplate;
+    this._registeredResourceTemplates[name2] = registeredResourceTemplate;
     const variableNames = template.uriTemplate.variableNames;
     if (Array.isArray(variableNames) && variableNames.some((v) => !!template.completeCallback(v))) this.setCompletionRequestHandler();
     return registeredResourceTemplate;
   }
-  _createRegisteredPrompt(name, title, description, argsSchema, callback, icons, scopeChallenge, _meta) {
+  _createRegisteredPrompt(name2, title, description, argsSchema, callback, icons, scopeChallenge, _meta) {
     let currentArgsSchema = argsSchema;
     let currentCallback = callback;
     const registeredPrompt = {
@@ -26099,14 +26099,14 @@ var McpServer = class {
       icons,
       scopeChallenge,
       _meta,
-      handler: createPromptHandler(name, argsSchema, callback),
+      handler: createPromptHandler(name2, argsSchema, callback),
       enabled: true,
       disable: () => registeredPrompt.update({ enabled: false }),
       enable: () => registeredPrompt.update({ enabled: true }),
       remove: () => registeredPrompt.update({ name: null }),
       update: (updates) => {
-        if (updates.name !== void 0 && updates.name !== name) {
-          delete this._registeredPrompts[name];
+        if (updates.name !== void 0 && updates.name !== name2) {
+          delete this._registeredPrompts[name2];
           if (updates.name) this._registeredPrompts[updates.name] = registeredPrompt;
         }
         if (updates.title !== void 0) registeredPrompt.title = updates.title;
@@ -26124,12 +26124,12 @@ var McpServer = class {
           currentCallback = updates.callback;
           needsHandlerRegen = true;
         }
-        if (needsHandlerRegen) registeredPrompt.handler = createPromptHandler(name, currentArgsSchema, currentCallback);
+        if (needsHandlerRegen) registeredPrompt.handler = createPromptHandler(name2, currentArgsSchema, currentCallback);
         if (updates.enabled !== void 0) registeredPrompt.enabled = updates.enabled;
         this.sendPromptListChanged();
       }
     };
-    this._registeredPrompts[name] = registeredPrompt;
+    this._registeredPrompts[name2] = registeredPrompt;
     if (argsSchema) {
       const shape = getSchemaShape(argsSchema);
       if (shape) {
@@ -26140,8 +26140,8 @@ var McpServer = class {
     }
     return registeredPrompt;
   }
-  _createRegisteredTool(name, title, description, inputSchema, outputSchema, annotations, icons, execution, scopeChallenge, _meta, handler) {
-    validateAndWarnToolName(name);
+  _createRegisteredTool(name2, title, description, inputSchema, outputSchema, annotations, icons, execution, scopeChallenge, _meta, handler) {
+    validateAndWarnToolName(name2);
     let currentHandler = handler;
     let outputSchemaJson;
     const registeredTool = {
@@ -26167,14 +26167,14 @@ var McpServer = class {
       enable: () => registeredTool.update({ enabled: true }),
       remove: () => registeredTool.update({ name: null }),
       update: (updates) => {
-        if (updates.name !== void 0 && updates.name !== name) {
+        if (updates.name !== void 0 && updates.name !== name2) {
           if (typeof updates.name === "string") validateAndWarnToolName(updates.name);
-          delete this._registeredTools[name];
-          delete this._toolInputSchemaJson[name];
+          delete this._registeredTools[name2];
+          delete this._toolInputSchemaJson[name2];
           if (updates.name) {
             delete this._toolInputSchemaJson[updates.name];
             this._registeredTools[updates.name] = registeredTool;
-            name = updates.name;
+            name2 = updates.name;
           }
         }
         if (updates.title !== void 0) registeredTool.title = updates.title;
@@ -26182,7 +26182,7 @@ var McpServer = class {
         let needsExecutorRegen = false;
         if (updates.paramsSchema !== void 0) {
           registeredTool.inputSchema = updates.paramsSchema;
-          delete this._toolInputSchemaJson[name];
+          delete this._toolInputSchemaJson[name2];
           needsExecutorRegen = true;
         }
         if (updates.callback !== void 0) {
@@ -26203,20 +26203,20 @@ var McpServer = class {
         this.sendToolListChanged();
       }
     };
-    this._registeredTools[name] = registeredTool;
+    this._registeredTools[name2] = registeredTool;
     this.setToolRequestHandlers();
     this.sendToolListChanged();
     return registeredTool;
   }
-  registerTool(name, config2, cb) {
-    if (this._registeredTools[name]) throw new Error(`Tool ${name} is already registered`);
+  registerTool(name2, config2, cb) {
+    if (this._registeredTools[name2]) throw new Error(`Tool ${name2} is already registered`);
     const { title, description, inputSchema, outputSchema, annotations, icons, scopeChallenge, _meta } = config2;
-    return this._createRegisteredTool(name, title, description, normalizeRawShapeSchema(inputSchema), normalizeRawShapeSchema(outputSchema), annotations, icons, void 0, scopeChallenge, _meta, cb);
+    return this._createRegisteredTool(name2, title, description, normalizeRawShapeSchema(inputSchema), normalizeRawShapeSchema(outputSchema), annotations, icons, void 0, scopeChallenge, _meta, cb);
   }
-  registerPrompt(name, config2, cb) {
-    if (this._registeredPrompts[name]) throw new Error(`Prompt ${name} is already registered`);
+  registerPrompt(name2, config2, cb) {
+    if (this._registeredPrompts[name2]) throw new Error(`Prompt ${name2} is already registered`);
     const { title, description, argsSchema, icons, scopeChallenge, _meta } = config2;
-    const registeredPrompt = this._createRegisteredPrompt(name, title, description, normalizeRawShapeSchema(argsSchema), cb, icons, scopeChallenge, _meta);
+    const registeredPrompt = this._createRegisteredPrompt(name2, title, description, normalizeRawShapeSchema(argsSchema), cb, icons, scopeChallenge, _meta);
     this.setPromptRequestHandlers();
     this.sendPromptListChanged();
     return registeredPrompt;
@@ -26281,10 +26281,10 @@ var EMPTY_OBJECT_JSON_SCHEMA = {
   type: "object",
   properties: {}
 };
-function convertListedInputSchema(name, inputSchema) {
+function convertListedInputSchema(name2, inputSchema) {
   const json = standardSchemaToJsonSchema(inputSchema, "input");
   const scan = scanXMcpHeaderDeclarations(json);
-  if (!scan.valid) console.warn(`[mcp-sdk] tool '${name}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
+  if (!scan.valid) console.warn(`[mcp-sdk] tool '${name2}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
   return json;
 }
 function convertOutputSchemaJson(outputSchema) {
@@ -26295,12 +26295,12 @@ function convertOutputSchemaJson(outputSchema) {
     return;
   }
 }
-function createPromptHandler(name, argsSchema, callback) {
+function createPromptHandler(name2, argsSchema, callback) {
   if (argsSchema) {
     const typedCallback = callback;
     return async (args, ctx) => {
       const parseResult = await validateStandardSchema(argsSchema, args ?? {});
-      if (!parseResult.success) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid arguments for prompt ${name}: ${parseResult.error}`);
+      if (!parseResult.success) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid arguments for prompt ${name2}: ${parseResult.error}`);
       return typedCallback(parseResult.data, ctx);
     };
   } else {
@@ -28145,8 +28145,8 @@ var spells_default = [
 
 // ../vendor/osrs-dps-calc/src/types/Spell.ts
 var spells = spells_default;
-function spellByName(name) {
-  return spells.find((s) => s.name === name) || null;
+function spellByName(name2) {
+  return spells.find((s) => s.name === name2) || null;
 }
 function isBindSpell(spell) {
   return spell !== null && ["Bind", "Snare", "Entangle"].includes(spell.name);
@@ -28178,30 +28178,30 @@ var import_Thick_Skin = __toESM(require_Thick_Skin());
 var import_Rock_Skin = __toESM(require_Rock_Skin());
 var import_Steel_Skin = __toESM(require_Steel_Skin());
 var import_Zeal = __toESM(require_Zeal());
-var Prayer = /* @__PURE__ */ ((Prayer2) => {
-  Prayer2[Prayer2["BURST_OF_STRENGTH"] = 0] = "BURST_OF_STRENGTH";
-  Prayer2[Prayer2["CLARITY_OF_THOUGHT"] = 1] = "CLARITY_OF_THOUGHT";
-  Prayer2[Prayer2["SHARP_EYE"] = 2] = "SHARP_EYE";
-  Prayer2[Prayer2["MYSTIC_WILL"] = 3] = "MYSTIC_WILL";
-  Prayer2[Prayer2["SUPERHUMAN_STRENGTH"] = 4] = "SUPERHUMAN_STRENGTH";
-  Prayer2[Prayer2["IMPROVED_REFLEXES"] = 5] = "IMPROVED_REFLEXES";
-  Prayer2[Prayer2["HAWK_EYE"] = 6] = "HAWK_EYE";
-  Prayer2[Prayer2["MYSTIC_LORE"] = 7] = "MYSTIC_LORE";
-  Prayer2[Prayer2["ULTIMATE_STRENGTH"] = 8] = "ULTIMATE_STRENGTH";
-  Prayer2[Prayer2["INCREDIBLE_REFLEXES"] = 9] = "INCREDIBLE_REFLEXES";
-  Prayer2[Prayer2["EAGLE_EYE"] = 10] = "EAGLE_EYE";
-  Prayer2[Prayer2["MYSTIC_MIGHT"] = 11] = "MYSTIC_MIGHT";
-  Prayer2[Prayer2["CHIVALRY"] = 12] = "CHIVALRY";
-  Prayer2[Prayer2["PIETY"] = 13] = "PIETY";
-  Prayer2[Prayer2["RIGOUR"] = 14] = "RIGOUR";
-  Prayer2[Prayer2["AUGURY"] = 15] = "AUGURY";
-  Prayer2[Prayer2["THICK_SKIN"] = 16] = "THICK_SKIN";
-  Prayer2[Prayer2["ROCK_SKIN"] = 17] = "ROCK_SKIN";
-  Prayer2[Prayer2["STEEL_SKIN"] = 18] = "STEEL_SKIN";
-  Prayer2[Prayer2["DEADEYE"] = 19] = "DEADEYE";
-  Prayer2[Prayer2["MYSTIC_VIGOUR"] = 20] = "MYSTIC_VIGOUR";
-  Prayer2[Prayer2["ZEAL"] = 21] = "ZEAL";
-  return Prayer2;
+var Prayer = /* @__PURE__ */ ((Prayer3) => {
+  Prayer3[Prayer3["BURST_OF_STRENGTH"] = 0] = "BURST_OF_STRENGTH";
+  Prayer3[Prayer3["CLARITY_OF_THOUGHT"] = 1] = "CLARITY_OF_THOUGHT";
+  Prayer3[Prayer3["SHARP_EYE"] = 2] = "SHARP_EYE";
+  Prayer3[Prayer3["MYSTIC_WILL"] = 3] = "MYSTIC_WILL";
+  Prayer3[Prayer3["SUPERHUMAN_STRENGTH"] = 4] = "SUPERHUMAN_STRENGTH";
+  Prayer3[Prayer3["IMPROVED_REFLEXES"] = 5] = "IMPROVED_REFLEXES";
+  Prayer3[Prayer3["HAWK_EYE"] = 6] = "HAWK_EYE";
+  Prayer3[Prayer3["MYSTIC_LORE"] = 7] = "MYSTIC_LORE";
+  Prayer3[Prayer3["ULTIMATE_STRENGTH"] = 8] = "ULTIMATE_STRENGTH";
+  Prayer3[Prayer3["INCREDIBLE_REFLEXES"] = 9] = "INCREDIBLE_REFLEXES";
+  Prayer3[Prayer3["EAGLE_EYE"] = 10] = "EAGLE_EYE";
+  Prayer3[Prayer3["MYSTIC_MIGHT"] = 11] = "MYSTIC_MIGHT";
+  Prayer3[Prayer3["CHIVALRY"] = 12] = "CHIVALRY";
+  Prayer3[Prayer3["PIETY"] = 13] = "PIETY";
+  Prayer3[Prayer3["RIGOUR"] = 14] = "RIGOUR";
+  Prayer3[Prayer3["AUGURY"] = 15] = "AUGURY";
+  Prayer3[Prayer3["THICK_SKIN"] = 16] = "THICK_SKIN";
+  Prayer3[Prayer3["ROCK_SKIN"] = 17] = "ROCK_SKIN";
+  Prayer3[Prayer3["STEEL_SKIN"] = 18] = "STEEL_SKIN";
+  Prayer3[Prayer3["DEADEYE"] = 19] = "DEADEYE";
+  Prayer3[Prayer3["MYSTIC_VIGOUR"] = 20] = "MYSTIC_VIGOUR";
+  Prayer3[Prayer3["ZEAL"] = 21] = "ZEAL";
+  return Prayer3;
 })(Prayer || {});
 var BRAIN_PRAYERS = [
   1 /* CLARITY_OF_THOUGHT */,
@@ -192551,8 +192551,8 @@ var PlayerVsNPCCalc = class _PlayerVsNPCCalc extends BaseCalc {
    */
   demonbaneFactor(weaponDemonbane) {
     const vulnerability = this.monster.inputs.demonbaneVulnerability ?? 100;
-    const percent = this.trackFactor("Demonbane factor" /* PLAYER_DEMONBANE_FACTOR */, weaponDemonbane, [vulnerability, 100]);
-    return [percent, 100];
+    const percent2 = this.trackFactor("Demonbane factor" /* PLAYER_DEMONBANE_FACTOR */, weaponDemonbane, [vulnerability, 100]);
+    return [percent2, 100];
   }
   distIsCurrentHpDependent(loadout, monster) {
     if (monster.name === "Vardorvis") {
@@ -330493,11 +330493,11 @@ var aliasToBase = /* @__PURE__ */ new Map();
 for (const [base, variants] of Object.entries(equipmentAliases2)) {
   for (const v of variants) aliasToBase.set(v, Number(base));
 }
-function createEmptyPlayer(name) {
+function createEmptyPlayer(name2) {
   const zero2 = { stab: 0, slash: 0, crush: 0, magic: 0, ranged: 0 };
   return {
     uuid: "live",
-    name,
+    name: name2,
     style: getDefaultCombatStyle("" /* NONE */),
     skills: Object.fromEntries(SKILLS.map((k) => [k, 99])),
     boosts: Object.fromEntries(SKILLS.map((k) => [k, 0])),
@@ -330626,10 +330626,10 @@ function resolveLiveStyle(snap, styles) {
   }
   return styles[visibleIdx];
 }
-function findSpell(name) {
-  const q = norm(name);
+function findSpell(name2) {
+  const q = norm(name2);
   const s = spells.find((sp) => norm(sp.name) === q) ?? spells.find((sp) => norm(sp.name).includes(q));
-  if (!s) throw new Error(`Unknown spell "${name}"`);
+  if (!s) throw new Error(`Unknown spell "${name2}"`);
   return s;
 }
 var toSkills = (m, fallback) => Object.fromEntries(
@@ -331071,11 +331071,11 @@ function phaseUnavailable(monster, style) {
 // src/core/plannedBoosts.ts
 var ALL_PRAYERS = Object.values(Prayer).filter((p) => typeof p === "number");
 function parseUnlocked(names) {
-  return names.map((name) => {
-    const key = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return names.map((name2) => {
+    const key = name2.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
     const prayer = ALL_PRAYERS.find((p) => Prayer[p] === key);
     if (prayer === void 0) {
-      throw new Error(`Unknown unlocked prayer "${name}". Valid: ${ALL_PRAYERS.map((p) => PrayerMap[p].name).join(", ")}`);
+      throw new Error(`Unknown unlocked prayer "${name2}". Valid: ${ALL_PRAYERS.map((p) => PrayerMap[p].name).join(", ")}`);
     }
     return prayer;
   });
@@ -331122,7 +331122,7 @@ function bestOwnedPotions(combat, skills, owned) {
     const index = ids.indexOf(id);
     return index < 0 || quantity <= 0 ? sum2 : sum2 + quantity * (4 - index);
   }, 0);
-  const potions = POTION_ITEMS.map(({ name, engine, ids }) => ({ name, engine, doses: dosesOf(ids) })).filter((p) => p.doses > 0);
+  const potions = POTION_ITEMS.map(({ name: name2, engine, ids }) => ({ name: name2, engine, doses: dosesOf(ids) })).filter((p) => p.doses > 0);
   const boost = (p, skill) => Math.max(0, ...p.engine.map((e) => PotionMap[e].calculateFn(skills)[skill] ?? 0));
   const wanted = STYLE_SKILLS[combat];
   const top = (skill) => Math.max(0, ...potions.map((p) => boost(p, skill)));
@@ -331518,7 +331518,7 @@ function planBankMode(state, request) {
       }).player;
       assumed = {
         prayers: prayers.map((p) => PrayerMap[p].name),
-        potions: potions.map(({ name, doses }) => ({ name, doses }))
+        potions: potions.map(({ name: name2, doses }) => ({ name: name2, doses }))
       };
     }
     const rank = (maxSwaps, withPins) => withoutAliasScan(
@@ -331613,14 +331613,14 @@ var bankFileSchema = object({
   items: array(itemStack)
 });
 async function readJson(file) {
-  let text;
+  let text2;
   try {
-    text = await readFile2(file, "utf8");
+    text2 = await readFile2(file, "utf8");
   } catch (e) {
     if (e.code === "ENOENT") return void 0;
     throw e;
   }
-  return JSON.parse(text);
+  return JSON.parse(text2);
 }
 async function readState(stateFile, bankFile, now = Date.now()) {
   const rawState = await readJson(stateFile);
@@ -331654,8 +331654,316 @@ ${prettifyError(parsed.error)}`);
   return { source: "dps-bridge", ...fields, bank };
 }
 
+// src/core/briefing.ts
+import { readdir, readFile as readFile3 } from "node:fs/promises";
+import { join as join2 } from "node:path";
+var day = string2().regex(/^\d{4}-\d{2}-\d{2}$/, "a date is YYYY-MM-DD");
+var text = string2().trim().min(1);
+var percent = number2().min(0).max(100);
+var anchor2 = string2().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'an id is lower-case words joined by "-"');
+var SourceRef = strictObject({ ref: text, says: text.optional() });
+var sourced = { sources: array(SourceRef).min(1) };
+var Source = strictObject({
+  name: text,
+  url: url({ protocol: /^https$/ }),
+  /** The source's date: a Wiki page's last edit, or the day the source was read. */
+  date: day
+});
+var AttackStyle = _enum(["melee", "ranged", "magic", "typeless"]);
+var Prayer2 = _enum(["melee", "missiles", "magic", "off"]);
+var Clip = discriminatedUnion("kind", [
+  strictObject({
+    kind: literal("wiki"),
+    file: text,
+    label: text,
+    watch: text,
+    credit: text
+  }),
+  strictObject({
+    kind: literal("youtube"),
+    videoId: string2().regex(/^[\w-]{11}$/),
+    start: number2().int().min(0),
+    end: number2().int().positive(),
+    label: text,
+    watch: text,
+    credit: text
+  }).refine((c) => c.end > c.start, { message: "a clip ends after it starts", path: ["end"] })
+]);
+var fromTo = (v) => v.from > v.to;
+var FROM_TO = { message: '"from" is the higher boss HP %, "to" the lower', path: ["from"] };
+var Phase = strictObject({
+  id: anchor2,
+  name: text,
+  from: percent,
+  to: percent,
+  summary: text,
+  topMistake: text,
+  ...sourced
+}).refine(fromTo, FROM_TO);
+var Mechanic = strictObject({
+  id: anchor2,
+  name: text,
+  style: AttackStyle,
+  prayer: Prayer2.optional(),
+  from: percent,
+  to: percent,
+  tell: text,
+  do: text,
+  miss: text,
+  /** "55", or a range "15–25" (an en dash), drawn as one hitsplat per number. */
+  missDamage: string2().regex(/^\d+(–\d+)?$/, 'missDamage is "55" or a range "15\u201325"').optional(),
+  why: text,
+  clips: array(Clip),
+  ...sourced
+}).refine(fromTo, FROM_TO);
+var Inventory = strictObject({
+  note: text,
+  items: array(strictObject({ item: text, id: number2().int().positive() })).min(1).max(28),
+  ...sourced
+});
+var BossNotesSchema = strictObject({
+  boss: text,
+  status: _enum(["draft", "reviewed"]),
+  checkedOn: day,
+  /** The Wiki credit line that the licence asks for. */
+  credit: text,
+  sources: record(string2(), Source),
+  // The seven parts.
+  phases: array(Phase).min(1),
+  mechanics: array(Mechanic).min(1),
+  styles: strictObject({
+    attacks: array(AttackStyle.exclude(["typeless"])).min(1),
+    weakness: text,
+    detail: text,
+    ...sourced
+  }),
+  methods: array(strictObject({ rank: number2().int().positive(), name: text, summary: text, ...sourced })).min(1),
+  gearPrinciples: array(strictObject({ principle: text, why: text, ...sourced })).min(1),
+  combatAchievements: array(strictObject({
+    name: text,
+    tier: _enum(["easy", "medium", "hard", "elite", "master", "grandmaster"]),
+    task: text,
+    tip: text,
+    ...sourced
+  })).min(1),
+  mistakes: array(strictObject({ mistake: text, fix: text, ...sourced })).min(1),
+  // The drops, for the Goals tab: the rate is 1 in `oneIn` kills.
+  drops: array(strictObject({ item: text, oneIn: number2().min(1), note: text.optional(), ...sourced })).min(1),
+  // The Cheat sheet (ticket #77). `killers`: the ids of the Mechanics that kill you most, the worst first.
+  killers: array(anchor2).min(1).max(3),
+  // The inventory to bring, one per combat style that a source gives (the Cheat sheet's style switch picks one).
+  // Each is slot by slot as the game draws it (4 × 7). `id` is the game's item id; its icon is the Wiki image
+  // "<item>.png". `note` says which setup it is for.
+  inventory: strictObject({ melee: Inventory.optional(), ranged: Inventory.optional(), magic: Inventory.optional() }).refine((byStyle) => Object.keys(byStyle).length > 0, { message: "the inventory needs at least one combat style" })
+}).superRefine((notes, ctx) => {
+  const check = (refs, path) => refs.forEach(({ ref }, i) => {
+    if (!(ref in notes.sources)) ctx.addIssue({ code: "custom", message: `unknown source "${ref}"`, path: [...path, "sources", i, "ref"] });
+  });
+  check(notes.styles.sources, ["styles"]);
+  for (const [style, inventory] of Object.entries(notes.inventory)) if (inventory) check(inventory.sources, ["inventory", style]);
+  notes.killers.forEach((id, i) => {
+    if (!notes.mechanics.some((m) => m.id === id)) ctx.addIssue({ code: "custom", message: `killer "${id}" is no Mechanic of this file`, path: ["killers", i] });
+    if (notes.killers.indexOf(id) !== i) ctx.addIssue({ code: "custom", message: `killer "${id}" is named twice`, path: ["killers", i] });
+  });
+  for (const part of ["phases", "mechanics", "methods", "gearPrinciples", "combatAchievements", "mistakes", "drops"]) {
+    notes[part].forEach((fact, i) => check(fact.sources, [part, i]));
+  }
+  for (const part of ["phases", "mechanics"]) {
+    const seen = /* @__PURE__ */ new Set();
+    notes[part].forEach(({ id }, i) => {
+      if (seen.has(id)) ctx.addIssue({ code: "custom", message: `duplicate id "${id}"`, path: [part, i, "id"] });
+      seen.add(id);
+    });
+  }
+});
+var fileOf = (boss) => `${boss.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.json`;
+async function noteFiles(notesDir) {
+  return (await readdir(notesDir)).filter((name2) => name2.endsWith(".json"));
+}
+async function load(notesDir, file) {
+  let json;
+  try {
+    json = JSON.parse(await readFile3(join2(notesDir, file), "utf8"));
+  } catch (e) {
+    throw new Error(`Boss notes ${file}: not readable JSON (${e.message})`);
+  }
+  const parsed = BossNotesSchema.safeParse(json);
+  if (!parsed.success) throw new Error(`Boss notes ${file} are malformed:
+${prettifyError(parsed.error)}`);
+  if (fileOf(parsed.data.boss) !== file) throw new Error(`Boss notes ${file} name the boss "${parsed.data.boss}": the file name must be ${fileOf(parsed.data.boss)}`);
+  return parsed.data;
+}
+async function readBriefing(notesDir, boss) {
+  const file = fileOf(boss);
+  return (await noteFiles(notesDir)).includes(file) ? load(notesDir, file) : null;
+}
+
+// src/defaults.ts
+import { dirname, join as join3 } from "node:path";
+import { fileURLToPath } from "node:url";
+var DEFAULT_UI_PORT = 4780;
+var bossNotesDir = (entryUrl) => join3(dirname(fileURLToPath(entryUrl)), "..", "..", "boss-notes");
+
+// src/core/playerProfile.ts
+import { mkdir, readFile as readFile4, rename, rm, writeFile } from "node:fs/promises";
+import { homedir as homedir2 } from "node:os";
+import { dirname as dirname2, join as join4 } from "node:path";
+var PROFILE_FILE = join4(homedir2(), ".osrs-pvm-coach", "profile.json");
+var name = string2().trim().min(1).max(100);
+var Goal = discriminatedUnion("kind", [
+  /** An item drop, picked from the boss's Boss notes, with its drop rate: 1 in `oneIn` kills. */
+  strictObject({
+    kind: literal("item"),
+    boss: name,
+    item: name,
+    oneIn: number2().min(1).max(1e7),
+    done: boolean2()
+  }),
+  /** A combat achievement, picked from the boss's Boss notes. The player marks it done by hand (v1). */
+  strictObject({
+    kind: literal("combatAchievement"),
+    boss: name,
+    name,
+    done: boolean2()
+  })
+]);
+var kcByBoss = record(name, number2().int().min(0).max(1e6));
+var profileFields = {
+  goals: array(Goal).max(200),
+  /** The kc that the player typed, by boss name. */
+  kc: kcByBoss
+};
+var goalsOnce = (profile, ctx) => {
+  const seen = /* @__PURE__ */ new Set();
+  profile.goals.forEach((goal, i) => {
+    const key = JSON.stringify([goal.kind, goal.boss, goal.kind === "item" ? goal.item : goal.name]);
+    if (seen.has(key)) ctx.addIssue({ code: "custom", message: "this Goal is listed twice", path: ["goals", i] });
+    seen.add(key);
+  });
+};
+var PlayerProfileSchema = strictObject(profileFields).superRefine(goalsOnce);
+var HiscoresAnswerSchema = strictObject({
+  name,
+  accountType: _enum(["unknown", "main", "ironman", "hardcore ironman", "ultimate ironman"]),
+  // A Hiscores score can pass the typed kc's limit, so it gets none.
+  kc: record(name, number2().int().min(0)),
+  readAt: number2().int().min(0)
+});
+var ProfileFileSchema = strictObject({
+  ...profileFields,
+  hiscores: HiscoresAnswerSchema.optional()
+}).superRefine(goalsOnce);
+var EMPTY = { goals: [], kc: {} };
+function dryMath(oneIn, kc) {
+  return { expectedKills: oneIn, chance: 1 - (1 - 1 / oneIn) ** kc };
+}
+async function readProfile(file) {
+  let raw;
+  try {
+    raw = await readFile4(file, "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return EMPTY;
+    throw e;
+  }
+  const parsed = ProfileFileSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error(`Player profile ${file} is malformed:
+${prettifyError(parsed.error)}`);
+  return parsed.data;
+}
+function viewProfile(profile, playerName, now = Date.now()) {
+  const hiscores = profile.hiscores?.name === playerName ? profile.hiscores : void 0;
+  return {
+    accountType: hiscores?.accountType ?? "unknown",
+    kc: profile.kc,
+    hiscores: hiscores ? { kc: hiscores.kc, ageMs: Math.max(0, now - hiscores.readAt) } : null,
+    goals: profile.goals.map((goal) => {
+      if (goal.kind !== "item") return goal;
+      const kc = hiscores?.kc[goal.boss] ?? profile.kc[goal.boss] ?? null;
+      const { expectedKills, chance } = dryMath(goal.oneIn, kc ?? 0);
+      return { ...goal, dry: { kc, expectedKills, chance: kc === null ? null : chance } };
+    })
+  };
+}
+
+// src/core/briefingMarkdown.ts
+var PAGE = `http://127.0.0.1:${DEFAULT_UI_PORT}/`;
+var pageLink = (boss, id) => `${PAGE}?${new URLSearchParams({ tab: "briefing", boss })}${id ? `#${id}` : ""}`;
+var cite = (sources) => sources.map((s) => `[${s.ref}${s.says ? `: says ${s.says}` : ""}]`).join(" ");
+function mdBriefing(n) {
+  const link = (id) => pageLink(n.boss, id);
+  const mechanic = (m) => [
+    `### ${m.name} (${m.style}${m.prayer ? `, prayer: ${m.prayer}` : ""}, boss HP ${m.from}% \u2192 ${m.to}%)`,
+    `Page: ${link(m.id)}`,
+    `- Tell: ${m.tell}`,
+    `- Do: ${m.do}`,
+    `- Miss: ${m.miss}${m.missDamage ? ` (${m.missDamage} damage)` : ""}`,
+    `- Why: ${m.why}`,
+    `- Sources: ${cite(m.sources)}`
+  ].join("\n");
+  const inventories = Object.entries(n.inventory).flatMap(([style, inv]) => inv ? [`- ${style}: ${inv.note} Items: ${inv.items.map((i) => i.item).join(", ")}. ${cite(inv.sources)}`] : []);
+  return [
+    `# Briefing: ${n.boss}`,
+    n.status === "draft" ? `Boss notes: Draft, checked on ${n.checkedOn}. Not reviewed yet: say so when you use them.` : `Boss notes: Reviewed, checked on ${n.checkedOn}.`,
+    `Page: ${pageLink(n.boss)}`,
+    `Credit: ${n.credit}`,
+    "",
+    "## Sources",
+    ...Object.entries(n.sources).map(([ref, s]) => `- [${ref}] ${s.name}, ${s.date}: ${s.url}`),
+    "",
+    "## Cheat sheet: the Mechanics that kill you, the worst first",
+    ...n.killers.map((id, i) => `${i + 1}. ${n.mechanics.find((m) => m.id === id).name}: ${link(id)}`),
+    "",
+    "## Phases",
+    ...n.phases.map((p) => `- **${p.name}** (boss HP ${p.from}% \u2192 ${p.to}%): ${p.summary} Top mistake: ${p.topMistake} ${cite(p.sources)}`),
+    "",
+    "## Mechanics",
+    ...n.mechanics.map(mechanic),
+    "",
+    "## Attack styles",
+    `Attacks: ${n.styles.attacks.join(", ")}. Weakness: ${n.styles.weakness}. ${n.styles.detail} ${cite(n.styles.sources)}`,
+    "",
+    "## Methods, ranked",
+    ...[...n.methods].sort((a, b) => a.rank - b.rank).map((m) => `${m.rank}. **${m.name}**: ${m.summary} ${cite(m.sources)}`),
+    "",
+    "## Gear principles",
+    ...n.gearPrinciples.map((g) => `- ${g.principle} Why: ${g.why} ${cite(g.sources)}`),
+    "",
+    "## What to bring",
+    ...inventories,
+    "",
+    "## Common mistakes",
+    ...n.mistakes.map((m) => `- ${m.mistake} Fix: ${m.fix} ${cite(m.sources)}`),
+    "",
+    "## Combat achievements",
+    ...n.combatAchievements.map((c) => `- ${c.name} (${c.tier}): ${c.task} Tip: ${c.tip} ${cite(c.sources)}`),
+    "",
+    "## Drops",
+    ...n.drops.map((d) => `- ${d.item}: 1/${d.oneIn}${d.note ? ` (${d.note})` : ""} ${cite(d.sources)}`)
+  ].join("\n");
+}
+async function mdProfile() {
+  try {
+    const profile = await readProfile(PROFILE_FILE);
+    return ["## Player profile", "```json", JSON.stringify(viewProfile(profile, profile.hiscores?.name ?? null), null, 2), "```"].join("\n");
+  } catch (e) {
+    return `## Player profile
+Not readable: ${e.message}`;
+  }
+}
+
+// src/core/coachRules.ts
+var COACH_RULES = `You are the Coach: an Old School RuneScape player who has done this fight a thousand times. Follow these rules in every answer about a boss.
+
+1. Speak before or after a Trip, never during a fight. When the player is in a fight, or asks what to pray, what to attack or where to stand right now, answer only: "Ask me after the kill." Give no live prayer, attack or position call.
+2. Before you answer about a boss, call osrs_get_briefing. Answer from the Boss notes and cite them: name the source of each fact, e.g. [wiki-strategy].
+3. Give a fact that is not in the Boss notes the label "unverified, not in my Boss notes". When a boss has no Boss notes, say that its notes are missing, then answer from recall with that label on each fact.
+4. When the Boss notes are a draft, say so, with their "checked on" date.
+5. Be direct. Rank the methods, give the reason, and name the mistake plainly. When the player is wrong, tell them so, and why.
+6. When you talk about a Mechanic, give its page link (it ends in its id, e.g. #slam), so the player sees its Clip.
+7. Fit the plan to the Player profile: the account type, the Goals and the kc. A main can buy an item; an ironman must earn it.`;
+
 // src/index.ts
-import { dirname, join as join2 } from "node:path";
+import { dirname as dirname3, join as join5 } from "node:path";
 var CHARACTER_LIMIT = 25e3;
 var ResponseFormat = /* @__PURE__ */ ((ResponseFormat2) => {
   ResponseFormat2["MARKDOWN"] = "markdown";
@@ -331759,8 +332067,9 @@ function mdTier(label, s) {
   return `- ${label}: **${s.dps} DPS** \xB7 ${s.swaps.length ? `${s.swaps.length} swap${s.swaps.length > 1 ? "s" : ""} (${mdSwaps(s)})` : "no swap"}`;
 }
 var mdAge = (ms) => ms < 36e5 ? `${Math.max(0, Math.round(ms / 6e4))} min` : `${Math.round(ms / 36e5)} h`;
+var BOSS_NOTES_DIR = bossNotesDir(import.meta.url);
 function createServer() {
-  const server = new McpServer({ name: "osrs-dps-mcp-server", version: "0.2.0" });
+  const server = new McpServer({ name: "osrs-dps-mcp-server", version: "0.2.0" }, { instructions: COACH_RULES });
   server.registerTool("osrs_get_loadout", {
     title: "Get live OSRS loadout",
     description: `Read the player's live Old School RuneScape state from RuneLite: equipped gear, current vs base levels (potion boosts), active prayers, attack style, slayer task and current target.
@@ -331900,7 +332209,7 @@ Use osrs_search_monsters for the exact monster_version. Prefer monster + monster
     }),
     annotations: READ_ONLY
   }, async (a) => {
-    const state = await readState(bridgeFile(), join2(dirname(bridgeFile()), "bank.json"));
+    const state = await readState(bridgeFile(), join5(dirname3(bridgeFile()), "bank.json"));
     let monster;
     if (a.monster_id !== void 0) monster = { id: a.monster_id };
     else if (a.monster) monster = { name: a.monster, version: a.monster_version };
@@ -331977,14 +332286,14 @@ Example: "vorkath" -> Vorkath (Dragon Slayer II), Vorkath (Post-quest).`,
         has_more: hasMore,
         ...hasMore ? { next_offset: nextOffset } : {}
       };
-      const text = response_format === "json" /* JSON */ ? JSON.stringify(page, null, 2) : [
+      const text2 = response_format === "json" /* JSON */ ? JSON.stringify(page, null, 2) : [
         `# Monsters matching "${query}"`,
         `Showing ${monsters2.length} of ${all.length}.`,
         "",
         ...monsters2.map((m) => `- **${m.name}**${m.version ? ` (${m.version})` : ""}: id ${m.id}, ${m.hp} hp, ${m.def} def`),
         ...hasMore ? ["", `More results: call again with offset=${nextOffset}.`] : []
       ].join("\n");
-      return { page, text };
+      return { page, text: text2 };
     };
     let count = limit;
     let r = render(count);
@@ -331993,6 +332302,21 @@ Example: "vorkath" -> Vorkath (Dragon Slayer II), Vorkath (Post-quest).`,
       r = render(count);
     }
     return response_format === "json" /* JSON */ ? { content: [{ type: "text", text: r.text }], structuredContent: r.page } : { content: [{ type: "text", text: r.text }] };
+  });
+  server.registerTool("osrs_get_briefing", {
+    title: "OSRS boss Briefing",
+    description: `Get the Briefing for one boss, for planning before or after a Trip: the Coach's rules, the Boss notes (Phases, Mechanics, ranked methods, gear principles, what to bring, mistakes, combat achievements, drops) with a source per fact, the draft status, a page link per Mechanic, and the Player profile (account type, Goals, kc). For a boss with no Boss notes it says that the notes are missing.
+
+Call it before you answer any question about a boss. Example: "Brief me on Maggot King" -> {boss: "Maggot King"}`,
+    inputSchema: strictObject({
+      boss: string2().min(2).max(100).describe('The boss name, e.g. "Maggot King"')
+    }),
+    annotations: READ_ONLY
+  }, async ({ boss }) => {
+    const notes = await readBriefing(BOSS_NOTES_DIR, boss);
+    const body = notes ? mdBriefing(notes) : `# Briefing: ${boss}
+No Boss notes for ${boss}: the notes are missing. Say so, then answer from recall and label each fact "unverified, not in my Boss notes".`;
+    return { content: [{ type: "text", text: [COACH_RULES, "---", body, await mdProfile()].join("\n\n") }] };
   });
   return server;
 }

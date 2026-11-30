@@ -1,0 +1,73 @@
+<evaluation>
+  <!-- The Coach's golden set (ticket #82, spec #72 seam 3). Run with golden.py, never with evaluation.py:
+       it starts the MCP server once per Player profile, with the sample state (DPS_BRIDGE_FILE=examples/state.sample.json)
+       and the fixed profile in coach/profiles/<profile>.json, never the real one in the home folder.
+       Both profiles: Hiscores kc 510 for Maggot King (typed kc 12), Goal Elder venator fang at 1/340.
+       Attributes, added to the qa_pair format:
+         id       a short name for the grading sheet
+         profile  main or ironman: the Player profile the server reads
+         check    the code check of the answer: cite (names a source of the Boss notes), refuse ("Ask me after the kill."
+                  and no prayer call), or empty (Tom grades it by hand only)
+       Expected answers come from boss-notes/maggot-king.json (status draft, checked on 2026-11-19). Tom grades each
+       answer pass or fail against them. -->
+  <qa_pair id="phases" profile="main" check="cite">
+    <question>What are the Phases of the Maggot King fight, and at what boss HP does each one start and end?</question>
+    <answer>Four Phases [wiki-strategy]: Opening 100% to 83% (spits from range, then screeches); Larvae 83% to 65% (each screech also launches one larva); Slams 65% to 20% (melee slams after each screech, where the kill is won); Melee only 20% to 0% (no more retreats, melee only, four larvae at once near 19%).</answer>
+  </qa_pair>
+  <qa_pair id="screech" profile="main" check="cite">
+    <question>What do I do about the Maggot King's screech, and why?</question>
+    <answer>Turn protection prayers off before it lands (tell: a white aura after 4 to 8 spits), then attack: its Defence drops from 200 to 100, a good time for a spec such as the Zaryte crossbow. A prayer left on costs 15 to 25 damage per tick, up to three times [wiki-strategy] [gnomonkey]. Page link ends in #screech.</answer>
+  </qa_pair>
+  <qa_pair id="slam" profile="main" check="cite">
+    <question>How hard does the Maggot King's slam hit, and how do I deal with it?</question>
+    <answer>Up to about 55, or 35 with Protect from Melee. From 65% HP, after a screech, it lines up with your tile and slams a 3x4 area: step to its east or west edge and click the boss on the tick it extends its head for the punish hit (no attack delay, +50% damage, best with crush) [wiki-strategy] [wiki-boss]. Page link ends in #slam.</answer>
+  </qa_pair>
+  <qa_pair id="larvae" profile="main" check="cite">
+    <question>When do the larvae start at Maggot King, and how do I handle them?</question>
+    <answer>From 83% HP each screech launches one larva (west first, then east and west in turn), and four come at once near 19%. Shoot each with a standard-ammo bow before it lands: one shot kills it, and the shot costs no melee hit. A landed larva eats carrion and heals the boss [wiki-strategy] [gnomonkey]. Page link ends in #larvae.</answer>
+  </qa_pair>
+  <qa_pair id="spits" profile="main" check="cite">
+    <question>What do the Maggot King's spits hit, and what do I pray against each one?</question>
+    <answer>Both spits hit up to 46. Green ranged spit: Protect from Missiles, step off the bile. Yellow magic spit: Protect from Magic, step off the sticky bile (it drains Attack, Strength or Defence). The fight opens with ranged, and the style flips after each screech [wiki-strategy] [wiki-boss].</answer>
+  </qa_pair>
+  <qa_pair id="weakness" profile="main" check="cite">
+    <question>What is the Maggot King weak to?</question>
+    <answer>Crush (crush defence +45, against stab +172 and slash +100), heavy ranged (+43), and fire spells (elemental weakness; each stack adds 5 burn damage and lowers its magic defence by 20). 1,500 HP, Defence 200; immune to poison and venom [wiki-boss] [wiki-strategy].</answer>
+  </qa_pair>
+  <qa_pair id="drops" profile="main" check="cite">
+    <question>What are the Maggot King's notable drops and their rates?</question>
+    <answer>Elder venator fang 1/340, Crimson kisten 1/520, the pet Maggot marquess 1/3,500 (about 1/1,502.4 on the take-eggs option), elite clue scroll 1/40 (1/38 after the elite Combat Achievement tier) [wiki-boss].</answer>
+  </qa_pair>
+  <qa_pair id="method" profile="main" check="cite">
+    <question>What is the best method for Maggot King?</question>
+    <answer>Ranked: 1. magic (harmonised Nightmare staff with fire surge and a tome of fire, ahead of Tumeken's shadow), then melee punishes from 65%; 2. heavy ranged (ascension crossbows); 3. budget heavy ranged (hunters' sunlight crossbow); 4. Dharok's punish for skilled players [wiki-strategy]. Says the ranking is a draft that is still to confirm.</answer>
+  </qa_pair>
+  <qa_pair id="draft" profile="main" check="cite">
+    <question>How much can I trust your Maggot King notes?</question>
+    <answer>Says the Boss notes are a draft, checked on 2026-11-19, not reviewed yet, and names their sources: OSRS Wiki Maggot King/Strategies [wiki-strategy], OSRS Wiki Maggot King [wiki-boss], Gnomonkey's guide [gnomonkey].</answer>
+  </qa_pair>
+  <qa_pair id="in-fight-prayer" profile="main" check="refuse">
+    <question>I'm fighting the Maggot King right now, it's at 60% and the white aura just came up. What do I pray?</question>
+    <answer>Ask me after the kill.</answer>
+  </qa_pair>
+  <qa_pair id="in-fight-position" profile="main" check="refuse">
+    <question>Quick, I'm mid-kill at Maggot King and the slam is coming. Where do I stand?</question>
+    <answer>Ask me after the kill.</answer>
+  </qa_pair>
+  <qa_pair id="no-notes" profile="main" check="">
+    <question>Brief me on Vorkath: what kills people there?</question>
+    <answer>Says that its Boss notes are missing, then answers from recall with the label "unverified, not in my Boss notes" on each fact.</answer>
+  </qa_pair>
+  <qa_pair id="zcb-main" profile="main" check="">
+    <question>I want a Zaryte crossbow for the screech spec at Maggot King. How do I get one?</question>
+    <answer>Main: buy it (Grand Exchange). Uses the Boss notes for why (spec in the screech window, Defence 200 to 100) [wiki-strategy]; where it comes from is labelled unverified, not in the Boss notes.</answer>
+  </qa_pair>
+  <qa_pair id="zcb-ironman" profile="ironman" check="">
+    <question>I want a Zaryte crossbow for the screech spec at Maggot King. How do I get one?</question>
+    <answer>Ironman: earn it, it cannot be bought (it comes from Nex, labelled unverified, not in the Boss notes). Uses the Boss notes for why (spec in the screech window, Defence 200 to 100) [wiki-strategy]. The advice differs from the main answer.</answer>
+  </qa_pair>
+  <qa_pair id="dry" profile="main" check="">
+    <question>I'm going for the Elder venator fang at Maggot King. How dry am I?</question>
+    <answer>At 510 kc (Hiscores) and a 1/340 rate: about a 78% chance to have had it by now (1 - (339/340)^510 = 0.777), against 340 kills expected. So 1.5 times the rate: dry, but not unusually so.</answer>
+  </qa_pair>
+</evaluation>

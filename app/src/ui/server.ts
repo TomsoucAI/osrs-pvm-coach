@@ -15,9 +15,10 @@ import {
   planBankMode, type BankModeRequest, type BoostMode, type CombatStyle, type Slot,
 } from '../core/bankMode';
 import { inventoryImage, readBriefing, type BossNotes } from '../core/briefing';
+import { createHiscoresReader } from '../core/hiscores';
 import { readState, type LiveState } from '../core/liveState';
 import {
-  checkProfile, readProfile, viewProfile, writeProfile,
+  checkProfile, readProfile, viewProfile, writeProfile, type ProfileFile,
 } from '../core/playerProfile';
 import { createIconCache } from './icons';
 
@@ -36,6 +37,12 @@ export interface UiServerOptions {
   profileFile: string;
   /** The wiki fetch. Tests replace it; the app uses the global `fetch`. */
   fetchIcon?: typeof fetch;
+  /** Read kc and account type from Jagex's Hiscores (ADR 1 in spec #72). Off unless set: the app sets it, `--no-hiscores` clears it. */
+  hiscores?: boolean;
+  /** The Hiscores fetch. Tests replace it; the app uses the global `fetch`. */
+  fetchHiscores?: typeof fetch;
+  /** The clock of the Hiscores cache and of "read N min ago". Tests replace it. */
+  now?: () => number;
 }
 
 export interface UiServer {
@@ -76,7 +83,10 @@ const CONTENT_TYPES: Record<string, string> = {
 const CHANGE_DEBOUNCE_MS = 100;
 const WATCH_RETRY_MS = 1000;
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+  // ADR 2 in spec #72: the Briefing's Clips. The browser, not this server, loads Wiki images and clips, YouTube's
+  // thumbnails and its no-cookie player. The page keeps `no-referrer`; only the YouTube frame sets its own policy.
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' https://oldschool.runescape.wiki https://i.ytimg.com; "
+    + "media-src https://oldschool.runescape.wiki; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -193,6 +203,8 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
   const pageFiles = await listPage(options.pageDir);
   // An item that is not equipment gets its icon when a Boss notes inventory lists it (the Cheat sheet's "Bring").
   const icons = createIconCache(options.iconCacheDir, options.fetchIcon ?? fetch, (id) => inventoryImage(options.bossNotesDir, id));
+  const now = options.now ?? Date.now;
+  const hiscores = options.hiscores ? createHiscoresReader(options.fetchHiscores ?? fetch, now) : null;
   /** Set once the server listens: `http://127.0.0.1:<port>` and `http://localhost:<port>`. */
   let ownOrigins = new Set<string>();
 
@@ -213,6 +225,20 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
       console.error(e);
       throw new HttpError(503, 'No readable state. Log in with the DPS Bridge plugin on.');
     }
+  };
+
+  // The profile with the last Hiscores answer, for the player name in the state file. A new answer is kept in the
+  // profile file. It fails soft: with no name, no network or the read off, the last answer stays (or none).
+  /** The player name in the state file, or null (logged out, no readable state). */
+  const playerName = () => readState(options.stateFile, options.bankFile).then((s) => s.playerName ?? null, () => null);
+
+  const withHiscores = async (profile: ProfileFile, name: string | null): Promise<ProfileFile> => {
+    if (!hiscores) return profile;
+    const answer = name ? await hiscores.read(name) : null;
+    if (!answer || answer.readAt === profile.hiscores?.readAt) return profile;
+    const next = { ...profile, hiscores: answer };
+    await writeProfile(options.profileFile, next).catch((e: unknown) => console.error(e));
+    return next;
   };
 
   const sendJson = (res: ServerResponse, status: number, body: unknown) => {
@@ -262,7 +288,8 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
           console.error(e);
           throw new HttpError(500, 'The Player profile file is not readable.');
         }
-        return sendJson(res, 200, viewProfile(profile));
+        const name = await playerName();
+        return sendJson(res, 200, viewProfile(await withHiscores(profile, name), name, now()));
       }
       case '/api/monsters': {
         const q = query.get('q') ?? '';
@@ -312,8 +339,11 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     }
     const checked = checkProfile(body);
     if (!checked.ok) throw new HttpError(400, `The body is not a Player profile:\n${checked.message}`);
-    await writeProfile(options.profileFile, checked.profile);
-    return sendJson(res, 200, viewProfile(checked.profile));
+    // The page never sends the Hiscores cache: the write keeps the one on disk.
+    const cache = (await readProfile(options.profileFile).catch(() => null))?.hiscores;
+    const next: ProfileFile = cache ? { ...checked.profile, hiscores: cache } : checked.profile;
+    await writeProfile(options.profileFile, next);
+    return sendJson(res, 200, viewProfile(next, await playerName(), now()));
   }
 
   const server = createServer(SERVER_LIMITS, (req, res) => {

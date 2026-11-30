@@ -1,6 +1,7 @@
 // The Goals tab (ticket #79): the Player profile's Goals and a typed kc, kept in a file on the player's PC.
 // A Goal is picked from the boss's Boss notes: an item drop (with its drop rate) or a combat achievement.
-// The server does the dry math; this page only draws it. Account type is "unknown" until the Hiscores reader (ticket 7).
+// The server does the dry math; this page only draws it. Account type and the Hiscores kc come from the server's
+// last Hiscores answer (ticket #80); the typed kc is used where the Hiscores show none.
 // The look is the prototype's Goals mock (commit d976b26). No inline styles: the CSP allows the page's own stylesheet only.
 import {
   useEffect, useRef, useState, type FormEvent,
@@ -158,6 +159,10 @@ export function Goals() {
         <section className="br-inset">
           <h2>Player profile</h2>
           <p><span className="muted">Account type:</span> {view.accountType}</p>
+          <p>
+            <span className="muted">{boss} kc on the Hiscores:</span> {view.hiscores?.kc[boss] === undefined ? 'unknown' : count(view.hiscores.kc[boss])}
+          </p>
+          {view.hiscores && <p className="muted">Read {Math.floor(view.hiscores.ageMs / 60_000)} min ago.</p>}
           <p className="muted">Kept in a file on your PC only.</p>
         </section>
         <section className="br-inset">
