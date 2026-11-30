@@ -39,7 +39,8 @@ class MCPConnection(ABC):
 
             session_ctx = ClientSession(read, write)
             self.session = await self._stack.enter_async_context(session_ctx)
-            await self.session.initialize()
+            # The server's instructions: a client may add them to the system prompt (golden.py does).
+            self.instructions = (await self.session.initialize()).instructions
             return self
         except BaseException:
             await self._stack.__aexit__(None, None, None)
