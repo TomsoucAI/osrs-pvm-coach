@@ -10,7 +10,7 @@ import {
 import { CheatSheet } from './CheatSheet';
 import { Fact, Hitsplat } from './NotesText';
 import { Player } from './Player';
-import { anchorOf, picked, seen, type Selection } from './selection';
+import { anchorOf, selectClicked, selectInView, type Selection } from './selection';
 
 /** v1 holds one boss. The Gear tab's boss, when it has one, stays the same on this tab. */
 export const DEFAULT_BOSS = 'Maggot King';
@@ -172,7 +172,7 @@ function Linked({ notes }: { notes: BossNotes }) {
   const [selection, setSelection] = useState<Selection>(() => ({ id: anchorOf(window.location.hash, ids) ?? notes.killers[0], heading: null }));
 
   const pick = (id: string, behavior: ScrollBehavior) => {
-    setSelection(picked(id, Date.now()));
+    setSelection(selectClicked(id, Date.now()));
     scrollToRow(id, behavior);
   };
 
@@ -204,7 +204,7 @@ function Linked({ notes }: { notes: BossNotes }) {
     const spy = new IntersectionObserver((entries) => {
       const hit = entries.find((e) => e.isIntersecting);
       const id = hit && (hit.target as HTMLElement).dataset.mechanic;
-      if (id) setSelection((s) => seen(s, id, Date.now()));
+      if (id) setSelection((s) => selectInView(s, id, Date.now()));
     }, { rootMargin: '-35% 0px -55% 0px' });
     document.querySelectorAll('[data-mechanic]').forEach((row) => spy.observe(row));
     return () => spy.disconnect();

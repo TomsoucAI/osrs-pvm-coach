@@ -8,6 +8,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { planBankMode, type BankModeRequest } from '../core/bankMode';
+import type { Table } from '../core/hiscores';
 import { readState } from '../core/liveState';
 import { startUiServer, type UiServer } from './server';
 
@@ -822,8 +823,6 @@ test('the profile accepts GET, HEAD and PUT only; every other route still refuse
 });
 
 // The Hiscores read (ticket #80, ADR 1 in spec #72): kc and account type from Jagex's public Hiscores.
-/** The Hiscores tables, by URL part. An account is on every table of its kind, as osrs-json-hiscores reads them. */
-type Table = 'hiscore_oldschool' | 'hiscore_oldschool_ironman' | 'hiscore_oldschool_hardcore_ironman' | 'hiscore_oldschool_ultimate';
 /** One table's entry for the player: the overall xp and the activity scores (-1 = no entry, as Jagex answers). */
 interface Entry { xp: number; scores: Record<string, number> }
 

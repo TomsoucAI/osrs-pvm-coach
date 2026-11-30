@@ -6,8 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { z } from 'zod';
-import type { AccountType } from './hiscores';
+import * as z from 'zod/v4';
 
 /** The Player profile file of the player on this PC. */
 export const PROFILE_FILE = join(homedir(), '.osrs-pvm-coach', 'profile.json');
@@ -47,18 +46,23 @@ const goalsOnce = (profile: { goals: z.infer<typeof Goal>[] }, ctx: z.Refinement
 /** What the page may write. The Hiscores cache is never in it: only the server writes the cache. */
 const PlayerProfileSchema = z.strictObject(profileFields).superRefine(goalsOnce);
 
+/** One Hiscores answer: the account type and the kc per boss. A boss with no entry is not listed. */
+const HiscoresAnswerSchema = z.strictObject({
+  name,
+  accountType: z.enum(['unknown', 'main', 'ironman', 'hardcore ironman', 'ultimate ironman']),
+  // A Hiscores score can pass the typed kc's limit, so it gets none.
+  kc: z.record(name, z.number().int().min(0)),
+  readAt: z.number().int().min(0),
+});
+
 /** The file: what the page writes, plus the last Hiscores answer as a cache with its time (ticket #80). */
 const ProfileFileSchema = z.strictObject({
   ...profileFields,
-  hiscores: z.strictObject({
-    name,
-    accountType: z.enum(['unknown', 'main', 'ironman', 'hardcore ironman', 'ultimate ironman']),
-    // A Hiscores score can pass the typed kc's limit, so it gets none.
-    kc: z.record(name, z.number().int().min(0)),
-    readAt: z.number().int().min(0),
-  }).optional(),
+  hiscores: HiscoresAnswerSchema.optional(),
 }).superRefine(goalsOnce);
 
+export type HiscoresAnswer = z.infer<typeof HiscoresAnswerSchema>;
+export type AccountType = HiscoresAnswer['accountType'];
 export type PlayerProfile = z.infer<typeof PlayerProfileSchema>;
 export type ProfileFile = z.infer<typeof ProfileFileSchema>;
 export type Goal = PlayerProfile['goals'][number];

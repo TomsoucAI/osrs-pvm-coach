@@ -6,7 +6,7 @@
 // live combat field, so it cannot react to a fight.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod/v4';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a date is YYYY-MM-DD');
 const text = z.string().trim().min(1);

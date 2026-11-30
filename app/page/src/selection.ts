@@ -11,7 +11,8 @@ export interface Selection {
   heading: { id: string; until: number } | null;
 }
 
-export function picked(id: string, now: number): Selection {
+/** A click selected Mechanic `id`. */
+export function selectClicked(id: string, now: number): Selection {
   return { id, heading: { id, until: now + QUIET_MS } };
 }
 
@@ -23,7 +24,7 @@ export function anchorOf(hash: string, ids: string[]): string | null {
 }
 
 /** The scroll put row `id` in view. */
-export function seen(selection: Selection, id: string, now: number): Selection {
+export function selectInView(selection: Selection, id: string, now: number): Selection {
   const { heading } = selection;
   if (heading && now < heading.until && id !== heading.id) return selection;
   return { id, heading: null };

@@ -5,7 +5,8 @@
 //
 // Privacy: the request names only the player, from the plugin's state file. It carries one header, a generic
 // User-Agent: no contact data, no cookie.
-import { z } from 'zod';
+import * as z from 'zod/v4';
+import type { AccountType, HiscoresAnswer } from './playerProfile';
 
 const HISCORES = 'https://secure.runescape.com/m=';
 const USER_AGENT = 'osrs-pvm-coach (Hiscores read)';
@@ -13,19 +14,16 @@ const FETCH_TIMEOUT_MS = 5_000;
 /** The Hiscores are asked again at most this often. */
 const READ_INTERVAL_MS = 5 * 60_000;
 
-export type AccountType = 'unknown' | 'main' | 'ironman' | 'hardcore ironman' | 'ultimate ironman';
-
-/** One Hiscores answer: the account type and the kc per boss. A boss with no entry is not listed. */
-export interface HiscoresAnswer { name: string; accountType: AccountType; kc: Record<string, number>; readAt: number }
-
 // index_lite.json: `skills` (Overall first) and `activities`. An activity with no entry has score -1.
 const LiteSchema = z.object({
   skills: z.array(z.object({ name: z.string(), xp: z.number() })),
   activities: z.array(z.object({ name: z.string(), score: z.number().int() })),
 });
-type Lite = { xp: number; kc: Record<string, number> };
+/** One table's entry for the name: the overall xp and the kc per boss. */
+type TableEntry = { xp: number; kc: Record<string, number> };
 
-type Table = 'hiscore_oldschool' | 'hiscore_oldschool_ironman' | 'hiscore_oldschool_hardcore_ironman' | 'hiscore_oldschool_ultimate';
+/** The Hiscores tables, by URL part. An account is on every table of its kind. */
+export type Table = 'hiscore_oldschool' | 'hiscore_oldschool_ironman' | 'hiscore_oldschool_hardcore_ironman' | 'hiscore_oldschool_ultimate';
 
 export interface HiscoresReader {
   /** The answer for `name`, or null when the Hiscores cannot be read (no network, an error, an unknown name). */
@@ -34,7 +32,7 @@ export interface HiscoresReader {
 
 export function createHiscoresReader(fetchHiscores: typeof fetch, now: () => number): HiscoresReader {
   /** One table's entry, or null when the table has none for the name (404). Throws on any other failure. */
-  async function table(name: string, which: Table): Promise<Lite | null> {
+  async function table(name: string, which: Table): Promise<TableEntry | null> {
     const url = `${HISCORES}${which}/index_lite.json?player=${encodeURIComponent(name)}`;
     // `redirect: 'error'`: the request never leaves Jagex's host.
     const reply = await fetchHiscores(url, {
@@ -50,13 +48,13 @@ export function createHiscoresReader(fetchHiscores: typeof fetch, now: () => num
   async function ask(name: string): Promise<HiscoresAnswer | null> {
     const main = await table(name, 'hiscore_oldschool');
     if (!main) return null;
-    const answer = (accountType: AccountType) => ({ name, accountType, kc: main.kc, readAt: now() });
+    const answerWithType = (accountType: AccountType) => ({ name, accountType, kc: main.kc, readAt: now() });
     const ironman = await table(name, 'hiscore_oldschool_ironman');
-    if (!ironman || ironman.xp !== main.xp) return answer('main');
+    if (!ironman || ironman.xp !== main.xp) return answerWithType('main');
     const hardcore = await table(name, 'hiscore_oldschool_hardcore_ironman');
-    if (hardcore) return answer(hardcore.xp === ironman.xp ? 'hardcore ironman' : 'ironman');
+    if (hardcore) return answerWithType(hardcore.xp === ironman.xp ? 'hardcore ironman' : 'ironman');
     const ultimate = await table(name, 'hiscore_oldschool_ultimate');
-    return answer(ultimate?.xp === ironman.xp ? 'ultimate ironman' : 'ironman');
+    return answerWithType(ultimate?.xp === ironman.xp ? 'ultimate ironman' : 'ironman');
   }
 
   // In-process memoization: one read per name per interval, failed or not, and one at a time.
