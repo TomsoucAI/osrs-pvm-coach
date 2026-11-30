@@ -344707,8 +344707,8 @@ async function readProfile(file2) {
 ${external_exports.prettifyError(parsed.error)}`);
   return parsed.data;
 }
-function viewProfile(profile, now = Date.now()) {
-  const { hiscores } = profile;
+function viewProfile(profile, playerName, now = Date.now()) {
+  const hiscores = profile.hiscores?.name === playerName ? profile.hiscores : void 0;
   return {
     accountType: hiscores?.accountType ?? "unknown",
     kc: profile.kc,
@@ -344722,9 +344722,14 @@ function viewProfile(profile, now = Date.now()) {
   };
 }
 
-// src/index.ts
+// src/defaults.ts
 import { dirname as dirname2, join as join4 } from "node:path";
 import { fileURLToPath } from "node:url";
+var DEFAULT_UI_PORT = 4780;
+var bossNotesDir = (entryUrl) => join4(dirname2(fileURLToPath(entryUrl)), "..", "..", "boss-notes");
+
+// src/index.ts
+import { dirname as dirname3, join as join5 } from "node:path";
 var CHARACTER_LIMIT = 25e3;
 var ResponseFormat = /* @__PURE__ */ ((ResponseFormat2) => {
   ResponseFormat2["MARKDOWN"] = "markdown";
@@ -344828,8 +344833,8 @@ function mdTier(label, s) {
   return `- ${label}: **${s.dps} DPS** \xB7 ${s.swaps.length ? `${s.swaps.length} swap${s.swaps.length > 1 ? "s" : ""} (${mdSwaps(s)})` : "no swap"}`;
 }
 var mdAge = (ms) => ms < 36e5 ? `${Math.max(0, Math.round(ms / 6e4))} min` : `${Math.round(ms / 36e5)} h`;
-var BOSS_NOTES_DIR = join4(dirname2(fileURLToPath(import.meta.url)), "..", "..", "boss-notes");
-var PAGE = "http://127.0.0.1:4780/";
+var BOSS_NOTES_DIR = bossNotesDir(import.meta.url);
+var PAGE = `http://127.0.0.1:${DEFAULT_UI_PORT}/`;
 var pageLink = (boss, id) => `${PAGE}?${new URLSearchParams({ tab: "briefing", boss })}${id ? `#${id}` : ""}`;
 var cite = (sources) => sources.map((s) => `[${s.ref}${s.says ? `: says ${s.says}` : ""}]`).join(" ");
 function mdBriefing(n) {
@@ -344886,7 +344891,8 @@ function mdBriefing(n) {
 }
 async function mdProfile() {
   try {
-    return ["## Player profile", "```json", JSON.stringify(viewProfile(await readProfile(PROFILE_FILE)), null, 2), "```"].join("\n");
+    const profile = await readProfile(PROFILE_FILE);
+    return ["## Player profile", "```json", JSON.stringify(viewProfile(profile, profile.hiscores?.name ?? null), null, 2), "```"].join("\n");
   } catch (e) {
     return `## Player profile
 Not readable: ${e.message}`;
@@ -345033,7 +345039,7 @@ Use osrs_search_monsters for the exact monster_version. Prefer monster + monster
     }),
     annotations: READ_ONLY
   }, async (a) => {
-    const state = await readState(bridgeFile(), join4(dirname2(bridgeFile()), "bank.json"));
+    const state = await readState(bridgeFile(), join5(dirname3(bridgeFile()), "bank.json"));
     let monster;
     if (a.monster_id !== void 0) monster = { id: a.monster_id };
     else if (a.monster) monster = { name: a.monster, version: a.monster_version };

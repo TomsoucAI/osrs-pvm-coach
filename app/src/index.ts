@@ -18,8 +18,8 @@ import { readState } from './core/liveState';
 import { readBriefing, type BossNotes } from './core/briefing';
 import { COACH_RULES } from './core/coachRules';
 import { PROFILE_FILE, readProfile, viewProfile } from './core/playerProfile';
+import { bossNotesDir, DEFAULT_UI_PORT } from './defaults';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Monster } from '@/types/Monster';
 
 const CHARACTER_LIMIT = 25_000;
@@ -156,10 +156,10 @@ function mdTier(label: string, s: Setup | null) {
 
 const mdAge = (ms: number) => (ms < 3_600_000 ? `${Math.max(0, Math.round(ms / 60_000))} min` : `${Math.round(ms / 3_600_000)} h`);
 
-// dist/index.js → the repo's top-level boss-notes/ folder (the same folder as the UI server's).
-const BOSS_NOTES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'boss-notes');
-/** The page of `npm run ui` on its default port (src/ui.ts). */
-const PAGE = 'http://127.0.0.1:4780/';
+// The same folder as the UI server's.
+const BOSS_NOTES_DIR = bossNotesDir(import.meta.url);
+/** The page of `npm run ui` on its default port: this server cannot know a `--port` given to the UI. */
+const PAGE = `http://127.0.0.1:${DEFAULT_UI_PORT}/`;
 
 const pageLink = (boss: string, id?: string) => `${PAGE}?${new URLSearchParams({ tab: 'briefing', boss })}${id ? `#${id}` : ''}`;
 
@@ -225,7 +225,10 @@ function mdBriefing(n: BossNotes): string {
 /** The Player profile as the profile reader gives it (account type, Goals with the dry math, kc), or why it is not readable. */
 async function mdProfile(): Promise<string> {
   try {
-    return ['## Player profile', '```json', JSON.stringify(viewProfile(await readProfile(PROFILE_FILE)), null, 2), '```'].join('\n');
+    // The Briefing never reads the state file (legality condition), so it has no current player name: it shows the
+    // last Hiscores answer for the name that the answer carries.
+    const profile = await readProfile(PROFILE_FILE);
+    return ['## Player profile', '```json', JSON.stringify(viewProfile(profile, profile.hiscores?.name ?? null), null, 2), '```'].join('\n');
   } catch (e) {
     return `## Player profile\nNot readable: ${(e as Error).message}`;
   }

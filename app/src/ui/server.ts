@@ -229,9 +229,11 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
 
   // The profile with the last Hiscores answer, for the player name in the state file. A new answer is kept in the
   // profile file. It fails soft: with no name, no network or the read off, the last answer stays (or none).
-  const withHiscores = async (profile: ProfileFile): Promise<ProfileFile> => {
+  /** The player name in the state file, or null (logged out, no readable state). */
+  const playerName = () => readState(options.stateFile, options.bankFile).then((s) => s.playerName ?? null, () => null);
+
+  const withHiscores = async (profile: ProfileFile, name: string | null): Promise<ProfileFile> => {
     if (!hiscores) return profile;
-    const name = await readState(options.stateFile, options.bankFile).then((s) => s.playerName, () => undefined);
     const answer = name ? await hiscores.read(name) : null;
     if (!answer || answer.readAt === profile.hiscores?.readAt) return profile;
     const next = { ...profile, hiscores: answer };
@@ -286,7 +288,8 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
           console.error(e);
           throw new HttpError(500, 'The Player profile file is not readable.');
         }
-        return sendJson(res, 200, viewProfile(await withHiscores(profile), now()));
+        const name = await playerName();
+        return sendJson(res, 200, viewProfile(await withHiscores(profile, name), name, now()));
       }
       case '/api/monsters': {
         const q = query.get('q') ?? '';
@@ -340,7 +343,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     const cache = (await readProfile(options.profileFile).catch(() => null))?.hiscores;
     const next: ProfileFile = cache ? { ...checked.profile, hiscores: cache } : checked.profile;
     await writeProfile(options.profileFile, next);
-    return sendJson(res, 200, viewProfile(next, now()));
+    return sendJson(res, 200, viewProfile(next, await playerName(), now()));
   }
 
   const server = createServer(SERVER_LIMITS, (req, res) => {

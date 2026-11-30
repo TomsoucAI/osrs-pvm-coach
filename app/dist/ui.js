@@ -4749,8 +4749,8 @@ var require_Sapphire_Glacialis = __commonJS({
 
 // src/ui.ts
 import { homedir as homedir3 } from "node:os";
-import { dirname as dirname3, join as join6, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname as dirname4, join as join7, resolve } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
 
 // src/core/playerProfile.ts
@@ -24554,8 +24554,8 @@ async function writeProfile(file2, profile) {
     throw e;
   }
 }
-function viewProfile(profile, now = Date.now()) {
-  const { hiscores } = profile;
+function viewProfile(profile, playerName, now = Date.now()) {
+  const hiscores = profile.hiscores?.name === playerName ? profile.hiscores : void 0;
   return {
     accountType: hiscores?.accountType ?? "unknown",
     kc: profile.kc,
@@ -24569,9 +24569,15 @@ function viewProfile(profile, now = Date.now()) {
   };
 }
 
+// src/defaults.ts
+import { dirname as dirname2, join as join2 } from "node:path";
+import { fileURLToPath } from "node:url";
+var DEFAULT_UI_PORT = 4780;
+var bossNotesDir = (entryUrl) => join2(dirname2(fileURLToPath(entryUrl)), "..", "..", "boss-notes");
+
 // src/snapshot.ts
 import { homedir as homedir2 } from "node:os";
-import { join as join2 } from "node:path";
+import { join as join3 } from "node:path";
 
 // node_modules/ws/wrapper.mjs
 var import_stream = __toESM(require_stream(), 1);
@@ -24590,13 +24596,13 @@ var countedDrainsSchema = object({
   elderMaulHits: number2().int(),
   bgsDamage: number2().int()
 });
-var bridgeFile = () => process.env.DPS_BRIDGE_FILE ?? join2(homedir2(), ".runelite", "plugin-data", "dps_bridge", "state.json");
+var bridgeFile = () => process.env.DPS_BRIDGE_FILE ?? join3(homedir2(), ".runelite", "plugin-data", "dps_bridge", "state.json");
 
 // src/ui/server.ts
 import { watch } from "node:fs";
 import { readdir as readdir2, readFile as readFile5 } from "node:fs/promises";
 import { createServer } from "node:http";
-import { basename, dirname as dirname2, extname, join as join5, relative, sep } from "node:path";
+import { basename, dirname as dirname3, extname, join as join6, relative, sep } from "node:path";
 
 // src/calc.ts
 var import_lodash2 = __toESM(require_lodash(), 1);
@@ -329049,7 +329055,7 @@ function planBankMode(state, request) {
 
 // src/core/briefing.ts
 import { readdir, readFile as readFile2 } from "node:fs/promises";
-import { join as join3 } from "node:path";
+import { join as join4 } from "node:path";
 var day = external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a date is YYYY-MM-DD");
 var text = external_exports.string().trim().min(1);
 var percent = external_exports.number().min(0).max(100);
@@ -329176,7 +329182,7 @@ async function noteFiles(notesDir) {
 async function load(notesDir, file2) {
   let json2;
   try {
-    json2 = JSON.parse(await readFile2(join3(notesDir, file2), "utf8"));
+    json2 = JSON.parse(await readFile2(join4(notesDir, file2), "utf8"));
   } catch (e) {
     throw new Error(`Boss notes ${file2}: not readable JSON (${e.message})`);
   }
@@ -329331,7 +329337,7 @@ ${prettifyError(parsed.error)}`);
 
 // src/ui/icons.ts
 import { mkdir as mkdir2, readFile as readFile4, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 var WIKI_IMAGES = "https://oldschool.runescape.wiki/images/";
 var USER_AGENT2 = "osrs-pvm-coach (local item icon cache)";
 var FETCH_TIMEOUT_MS2 = 5e3;
@@ -329364,7 +329370,7 @@ function createIconCache(dir, fetchIcon, otherImage = async () => null) {
       const body = await readCapped(reply);
       if (!body || !body.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) return "no-icon";
       await mkdir2(dir, { recursive: true });
-      const file2 = join4(dir, `${id}.png`);
+      const file2 = join5(dir, `${id}.png`);
       await writeFile2(`${file2}.tmp`, body);
       await rename2(`${file2}.tmp`, file2);
       return { icon: body };
@@ -329377,7 +329383,7 @@ function createIconCache(dir, fetchIcon, otherImage = async () => null) {
       const equipment = findItem(itemId);
       const item = equipment?.image ? { id: equipment.id, image: equipment.image } : { id: itemId, image: await otherImage(itemId) };
       if (!item.image) return null;
-      const cached2 = await readFile4(join4(dir, `${item.id}.png`)).catch(() => null);
+      const cached2 = await readFile4(join5(dir, `${item.id}.png`)).catch(() => null);
       if (cached2) return cached2;
       if (noIcon.has(item.id)) return null;
       let job = pending.get(item.id);
@@ -329514,7 +329520,7 @@ async function listPage(pageDir) {
   const files = /* @__PURE__ */ new Map();
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const file2 = join5(entry.parentPath, entry.name);
+    const file2 = join6(entry.parentPath, entry.name);
     files.set(`/${relative(pageDir, file2).split(sep).join("/")}`, file2);
   }
   const index = files.get("/index.html");
@@ -329542,9 +329548,9 @@ async function startUiServer(options) {
       throw new HttpError(503, "No readable state. Log in with the DPS Bridge plugin on.");
     }
   };
-  const withHiscores = async (profile) => {
+  const playerName = () => readState(options.stateFile, options.bankFile).then((s) => s.playerName ?? null, () => null);
+  const withHiscores = async (profile, name2) => {
     if (!hiscores) return profile;
-    const name2 = await readState(options.stateFile, options.bankFile).then((s) => s.playerName, () => void 0);
     const answer = name2 ? await hiscores.read(name2) : null;
     if (!answer || answer.readAt === profile.hiscores?.readAt) return profile;
     const next = { ...profile, hiscores: answer };
@@ -329600,7 +329606,8 @@ async function startUiServer(options) {
           console.error(e);
           throw new HttpError(500, "The Player profile file is not readable.");
         }
-        return sendJson(res, 200, viewProfile(await withHiscores(profile), now()));
+        const name2 = await playerName();
+        return sendJson(res, 200, viewProfile(await withHiscores(profile, name2), name2, now()));
       }
       case "/api/monsters": {
         const q = query.get("q") ?? "";
@@ -329648,7 +329655,7 @@ ${checked.message}`);
     const cache = (await readProfile(options.profileFile).catch(() => null))?.hiscores;
     const next = cache ? { ...checked.profile, hiscores: cache } : checked.profile;
     await writeProfile(options.profileFile, next);
-    return sendJson(res, 200, viewProfile(next, now()));
+    return sendJson(res, 200, viewProfile(next, await playerName(), now()));
   }
   const server = createServer(SERVER_LIMITS, (req, res) => {
     for (const [name2, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name2, value);
@@ -329697,7 +329704,7 @@ ${checked.message}`);
       retry();
     }
   };
-  for (const dir of new Set([options.stateFile, options.bankFile].map((f) => dirname2(f)))) watchFolder(dir, false);
+  for (const dir of new Set([options.stateFile, options.bankFile].map((f) => dirname3(f)))) watchFolder(dir, false);
   await new Promise((done, fail) => {
     server.once("error", fail);
     server.listen(options.port, "127.0.0.1", () => done());
@@ -329719,9 +329726,8 @@ ${checked.message}`);
 }
 
 // src/ui.ts
-var DEFAULT_PORT = "4780";
 var { values } = parseArgs({
-  options: { fixture: { type: "string" }, port: { type: "string", default: DEFAULT_PORT }, "no-hiscores": { type: "boolean", default: false } }
+  options: { fixture: { type: "string" }, port: { type: "string", default: String(DEFAULT_UI_PORT) }, "no-hiscores": { type: "boolean", default: false } }
 });
 var port = Number(values.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -329733,16 +329739,16 @@ try {
   const server = await startUiServer({
     port,
     stateFile,
-    bankFile: join6(dirname3(stateFile), "bank.json"),
-    pageDir: join6(dirname3(fileURLToPath(import.meta.url)), "page"),
-    iconCacheDir: join6(homedir3(), ".osrs-pvm-coach", "icons"),
-    // dist/ui.js → the repo's top-level boss-notes/ folder.
-    bossNotesDir: join6(dirname3(fileURLToPath(import.meta.url)), "..", "..", "boss-notes"),
+    bankFile: join7(dirname4(stateFile), "bank.json"),
+    pageDir: join7(dirname4(fileURLToPath2(import.meta.url)), "page"),
+    iconCacheDir: join7(homedir3(), ".osrs-pvm-coach", "icons"),
+    bossNotesDir: bossNotesDir(import.meta.url),
     // A fixture run is a sandbox: its Goals stay in the fixture folder (git ignores profile.json), never in the real profile.
     profileFile: values.fixture ? resolve(values.fixture, "profile.json") : PROFILE_FILE,
-    hiscores: !values["no-hiscores"]
+    // A fixture run never reads the Hiscores: its player is not a real account.
+    hiscores: !values.fixture && !values["no-hiscores"]
   });
-  console.log(`Bank mode: http://127.0.0.1:${server.port}/  (${values.fixture ? "fixture" : "live"}: ${dirname3(stateFile)})`);
+  console.log(`Bank mode: http://127.0.0.1:${server.port}/  (${values.fixture ? "fixture" : "live"}: ${dirname4(stateFile)})`);
   console.log("Stop with Ctrl+C.");
 } catch (e) {
   console.error(`The UI server did not start: ${e.message}`);

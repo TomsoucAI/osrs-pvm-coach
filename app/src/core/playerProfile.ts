@@ -117,9 +117,12 @@ export async function writeProfile(file: string, profile: ProfileFile): Promise<
   }
 }
 
-/** The profile with the dry math done for each item Goal: from the Hiscores kc of its boss, else the typed kc. */
-export function viewProfile(profile: ProfileFile, now: number = Date.now()): ProfileView {
-  const { hiscores } = profile;
+/**
+ * The profile with the dry math done for each item Goal: from the Hiscores kc of its boss, else the typed kc.
+ * The last Hiscores answer is used only when it is for `playerName`: an answer for another player is not shown.
+ */
+export function viewProfile(profile: ProfileFile, playerName: string | null, now: number = Date.now()): ProfileView {
+  const hiscores = profile.hiscores?.name === playerName ? profile.hiscores : undefined;
   return {
     accountType: hiscores?.accountType ?? 'unknown',
     kc: profile.kc,

@@ -1044,6 +1044,23 @@ test('with no network after a restart, the last Hiscores answer still shows, wit
   }
 });
 
+test('with no network, a stored Hiscores answer for another player name is not shown: the account type is unknown and the typed kc is used', async () => {
+  const file = join(dir, 'hiscores-other-name', 'profile.json');
+  await mkdir(dirname(file), { recursive: true });
+  const otherPlayer = { name: 'SomeoneElse', accountType: 'ultimate ironman', kc: { 'Maggot King': 900 }, readAt: Date.UTC(2026, 10, 29, 11) };
+  await writeFile(file, JSON.stringify({ ...ONE_GOAL, hiscores: otherPlayer }));
+  const { on, view } = await hiscoresServer('hiscores-other-name', fakeHiscores(IRONMAN(57), { offline: true }).fetchHiscores);
+  try {
+    const shown = await view();
+
+    assert.equal(shown.accountType, 'unknown');
+    assert.equal(shown.hiscores, null);
+    assert.equal(shown.goals[0].dry.kc, 12);
+  } finally {
+    await on.close();
+  }
+});
+
 test('a write from the page keeps the last Hiscores answer in the profile file', async () => {
   const { file, on, view } = await hiscoresServer('hiscores-write', fakeHiscores(IRONMAN(57)).fetchHiscores);
   try {
