@@ -215,6 +215,8 @@ Checks to run locally (in `app/`, after `npm ci` and `npm run setup`):
 | Interactive explorer | `npx @modelcontextprotocol/inspector node dist/index.js` |
 | Pull the latest engine + data and rebuild | `npm run update-calc` |
 | LLM evaluation (optional: 10 questions, needs Python 3 and `ANTHROPIC_API_KEY`) | `cd ../evals; pip install -r requirements.txt; python evaluation.py evaluation.xml -t stdio -c node -a ../app/dist/index.js -e DPS_BRIDGE_FILE=../examples/state.sample.json` |
+| Coach golden set (on request, not in CI: it **calls a model**, which costs money and needs Python 3 and `ANTHROPIC_API_KEY` in the environment). 15 Maggot King questions, with the sample state and the fixed Player profiles in `evals/coach/profiles/`, never your own. It writes a grading sheet to `evals/coach/runs/`: write `pass` or `fail` per question. It also prints the code checks (citation, refusal) and exits 1 if one fails | `cd ../evals; pip install -r requirements.txt; python golden.py` |
+| Tests of the golden set's code checks (no model call) | `cd ../evals; python -m unittest test_coach_checks -v` |
 
 Plugin checks (in `plugin/`): `.\gradlew.bat build` and `node tools/legal-lint.mjs` (no RED).
 
