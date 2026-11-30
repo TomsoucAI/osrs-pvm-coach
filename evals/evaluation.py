@@ -53,6 +53,11 @@ Response Requirements:
 - Your response should go last"""
 
 
+# The agent loop's limits: the most model calls for one question, and the timeout of each call, in seconds.
+MAX_STEPS = 20
+MODEL_CALL_TIMEOUT_S = 120
+
+
 def parse_evaluation_file(file_path: Path) -> list[dict[str, Any]]:
     """Parse XML evaluation file with qa_pair elements."""
     try:
@@ -91,20 +96,26 @@ async def agent_loop(
     tools: list[dict[str, Any]],
     connection: Any,
     system: str = EVALUATION_PROMPT,
+    max_steps: int = MAX_STEPS,
 ) -> tuple[str, dict[str, Any]]:
-    """Run the agent loop with MCP tools."""
+    """Run the agent loop with MCP tools: at most `max_steps` model calls, each with a timeout."""
     messages = [{"role": "user", "content": question}]
 
-    response = await asyncio.to_thread(
-        client.messages.create,
-        model=model,
-        max_tokens=4096,
-        system=system,
-        messages=messages,
-        tools=tools,
-    )
+    async def call_model():
+        response = await asyncio.to_thread(
+            client.messages.create,
+            model=model,
+            max_tokens=4096,
+            system=system,
+            messages=messages,
+            tools=tools,
+            timeout=MODEL_CALL_TIMEOUT_S,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+        return response
 
-    messages.append({"role": "assistant", "content": response.content})
+    response = await call_model()
+    steps = 1
 
     tool_metrics = {}
 
@@ -138,15 +149,11 @@ async def agent_loop(
 
         messages.append({"role": "user", "content": tool_results})
 
-        response = await asyncio.to_thread(
-            client.messages.create,
-            model=model,
-            max_tokens=4096,
-            system=system,
-            messages=messages,
-            tools=tools,
-        )
-        messages.append({"role": "assistant", "content": response.content})
+        if steps >= max_steps:
+            # A structured error result in place of an answer: the report and the grading sheet show it.
+            return f"<response>STOPPED: the agent loop reached its step limit ({max_steps} model calls).</response>", tool_metrics
+        response = await call_model()
+        steps += 1
 
     response_text = next(
         (block.text for block in response.content if hasattr(block, "text")),

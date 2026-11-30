@@ -10,6 +10,7 @@ Run from evals/: python golden.py
 
 import argparse
 import asyncio
+import hashlib
 import json
 import shutil
 import sys
@@ -54,11 +55,17 @@ def connect(profile: str, home: Path):
     )
 
 
+def rules_version(rules: str) -> str:
+    """The version of the Coach's rules (COACH_RULES, sent as the server's instructions): a short hash of their text."""
+    return hashlib.sha256(rules.encode("utf-8")).hexdigest()[:12]
+
+
 async def run_profile(client: Anthropic, model: str, profile: str, qa_pairs: list[dict]) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="pvm-coach-golden-") as home:
         async with connect(profile, Path(home)) as connection:
             tools = await connection.list_tools()
-            system = COACH_PROMPT.format(instructions=connection.instructions or "")
+            rules = connection.instructions or ""
+            system = COACH_PROMPT.format(instructions=rules)
             results = []
             for qa in qa_pairs:
                 print(f"[{profile}] {qa['id']}: {qa['question']}")
@@ -69,6 +76,7 @@ async def run_profile(client: Anthropic, model: str, profile: str, qa_pairs: lis
                     "actual": extract_xml_content(response or "", "response"),
                     "tool_calls": {name: m["count"] for name, m in tool_metrics.items()},
                     "duration": time.time() - start,
+                    "rules_version": rules_version(rules),
                 })
             return results
 
@@ -79,6 +87,7 @@ SHEET_HEADER = """# Coach golden set: grading sheet
 
 - **Run**: {run}
 - **Model**: `{model}`
+- **Coach's rules version**: `{rules_version}`
 - **Set**: `coach/golden.xml`, {total} questions
 - **Code checks**: {checks_summary}
 
@@ -112,11 +121,12 @@ def grading_sheet(model: str, results: list[dict], checks: list[dict]) -> str:
     by_id = {c["id"]: c for c in checks}
     totals = []
     for check, name in CHECK_NAMES.items():
-        mine = [c for c in checks if c["check"] == check]
-        totals.append(f"{name} {sum(c['passed'] for c in mine)}/{len(mine)}")
+        of_this_check = [c for c in checks if c["check"] == check]
+        totals.append(f"{name} {sum(c['passed'] for c in of_this_check)}/{len(of_this_check)}")
     sheet = SHEET_HEADER.format(
         run=datetime.now().strftime("%Y-%m-%d %H:%M"),
         model=model,
+        rules_version=", ".join(dict.fromkeys(r["rules_version"] for r in results)),
         total=len(results),
         checks_summary=", ".join(totals),
     )
